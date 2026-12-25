@@ -8,5 +8,6 @@
 | 25/12/2026 | Moitié bitcoin, moitié altcoins (bot actuel) | 108 | 1 797 € ; de 1 048 à 2 078 €, 95 % sous bitcoin seul | En place, à discuter |
 | 25/12/2026 | Modèle de Markov caché | 81 | 1 296 € ; de 530 à 2 507 € | Abandonné |
 | 25/12/2026 | Trades éclair, de 1 min à 1 jour | 1 règle, 6 durées | bon sens 48 à 49 fois sur 100, avant frais | Pas un moyen de gagner |
+| 25/12/2026 | Idée du dot : même exposition, altcoins remplacés par du bitcoin (prix Kraken) | 1 | 2 014 €, chute −24 % ; bot actuel 1 823 €, −35 % ; bitcoin seul 2 217 €, −30 % | Critère du dot rempli |
 
-Repère : garder ses bitcoins donne 1 123 €.
+Repère : garder ses bitcoins donne 1 123 €. Les lignes marquées « prix Kraken » utilisent les prix mis à jour le 25/12/2026.
