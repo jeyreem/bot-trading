@@ -14,6 +14,23 @@ LANCER
   de Windows (relance ce fichier pour couper).
 
 
+LE DIRECT
+
+  EN-DIRECT.bat ouvre un écran de trading qui joue tout seul, sur les prix à
+  la seconde de Bitvavo : il compare le bitcoin et les altcoins du bot,
+  annonce « plus haut » ou « plus bas », ouvre un trade fictif de 5 secondes
+  à 1 heure, et tient le compte avec les frais. « Rejouer » repasse trois
+  vraies journées en accéléré. Il joue tant que la page reste ouverte, et n'a
+  aucun lien avec le portefeuille du bot principal.
+
+  Ne compte pas dessus pour gagner : un aller-retour coûte 0,50 % de frais et
+  le prix bouge en moyenne de 0,04 % en une minute. De 2022 à 2026, ses
+  signaux ont trouvé le bon sens 48 à 49 fois sur 100. Et ne les recopie pas
+  sur un site d'options binaires : la vente de ces paris aux particuliers est
+  interdite en France, et sur les cours « OTC » c'est le site qui fabrique le
+  prix.
+
+
 CE QU'IL FAIT
 
   Chaque crypto a trois voyants : 50, 100 et 200 jours. Un voyant s'allume
@@ -116,4 +133,6 @@ SOURCES
   donnees/altcoins_eur.csv, usage non commercial (CC BY-NC 4.0) : archives
   gratuites de Coin Metrics, github.com/coinmetrics/data, aux mêmes taux,
   puis Bitvavo à partir du 24 mai 2026.
+  donnees/journees.json : trois journées de 2026 minute par minute, même
+  source que « Bitstamp BTC/USD minute data » ci-dessus (CC BY 4.0), en euros.
   Police B612 : SIL Open Font License 1.1 (github.com/polarsys/b612).

@@ -19,6 +19,7 @@ Répondre en français, simplement.
 - `moteur/portefeuille.py` : le portefeuille fictif, partagé par le suivi et le test du passé.
 - `moteur/passe.py` : le test du passé. Résultat dans `donnees/test-du-passe.json`.
 - `moteur/tableau.py` et `tableau.html` : le tableau de bord, le README en ligne, `page/veille.json`.
+- `moteur/direct.html` : le direct (trades rapides fictifs, prix Bitvavo à la seconde, ou trois journées rejouées). Tout le calcul est dans la page ; `tableau.ecrire_direct` n'y met que les cryptos et les frais.
 - `veille/` : une alerte par fichier. Consignes de l'agent dans `veille/CONSIGNES.md`.
 - `journal/` : créé au premier lancement. `etat.json` est la mémoire du bot, ne pas l'effacer.
 - `.github/workflows/bot.yml` : la ronde toutes les heures sur GitHub.

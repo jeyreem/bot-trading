@@ -6,7 +6,7 @@ on:
   workflow_dispatch:           # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]
-    paths: ["veille/**", "reglages.json", "**.py", "moteur/tableau.html", ".github/workflows/bot.yml"]
+    paths: ["veille/**", "reglages.json", "**.py", "moteur/*.html", ".github/workflows/bot.yml"]
 
 permissions:
   contents: write

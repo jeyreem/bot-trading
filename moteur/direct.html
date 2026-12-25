@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le direct</title>
+<meta name="claude:search" content="Écran de trading en direct, en argent fictif : un bot annonce « plus haut » ou « plus bas », joue le trade sur le vrai prix de six cryptos et tient le compte, frais compris. Rediffusion accélérée de vraies journées. Style tableau de bord d'avion, fond sombre. Autres noms : terminal de signaux, simulateur de scalping, bot de trading rapide.">
+<style>
+@font-face { font-family: B612; font-weight: 400; src: url(data:font/woff2;base64,__POLICE_NORMALE__) format("woff2"); }
+@font-face { font-family: B612; font-weight: 700; src: url(data:font/woff2;base64,__POLICE_GRASSE__) format("woff2"); }
+
+/* Les couleurs d'un poste de pilotage la nuit : panneau gris-bleu, écrans noirs, textes gravés */
+:root {
+  color-scheme: dark;
+  --panneau: #33424e; --ecran: #070b0f; --bord: #1c2730; --encre: #f3f6f8; --grave: #bfccd5; --filet: #4d5f6c;
+  --haut: #3ddc6b; --bas: #ff6a5b; --cyan: #64d8f0; --ambre: #ffb735;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--panneau); color: var(--encre); font: 400 16px/1.5 B612, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; overflow-x: clip; }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 14px 56px; }
+p { margin: 0; text-wrap: pretty; }
+h1 { margin: 0; font-size: 22px; line-height: 1.1; letter-spacing: -.02em; }
+h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.25; letter-spacing: -.01em; }
+.grave { color: var(--grave); font-size: 14px; line-height: 1.45; }
+button, .touche span { font: inherit; min-height: 44px; display: grid; place-items: center; padding: 0 14px; border: 1.5px solid var(--bord); border-radius: 5px; background: #111a21; color: var(--encre); cursor: pointer; }
+button:focus-visible, .touche input:focus-visible + span { outline: 2.5px solid var(--cyan); outline-offset: 2px; }
+
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; }
+.fictif { border: 1.5px solid var(--encre); border-radius: 3px; padding: 1px 6px 2px; font-size: 13px; white-space: nowrap; }
+.modes { display: flex; margin-left: auto; }
+.touche { position: relative; display: block; }
+.touche input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.touche input:checked + span { background: var(--cyan); border-color: var(--cyan); color: #06141a; font-weight: 700; }
+.modes .touche span { min-height: 40px; padding: 0 9px; font-size: 14px; border-radius: 0; }
+.modes .touche:first-child span { border-radius: 5px 0 0 5px; border-right-width: 0; }
+.modes .touche:last-child span { border-radius: 0 5px 5px 0; }
+fieldset { border: 0; margin: 0; padding: 0; }
+.durees { display: flex; gap: 5px; margin: 10px 0; }
+.durees .touche { flex: 1; }
+.durees .touche span { padding: 0 2px; font-size: 14px; white-space: nowrap; }
+#jours span { line-height: 1.2; text-align: center; white-space: normal; }
+
+.poste { display: grid; gap: 10px; }
+.ecran { background: var(--ecran); border: 3px solid var(--bord); border-radius: 9px; overflow: hidden; }
+.cours { position: relative; height: 262px; }
+.cours canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cours .titre { position: absolute; left: 12px; top: 8px; font-size: 14px; color: var(--grave); }
+.cours .titre b { color: var(--encre); font-size: 17px; }
+
+.signal { padding: 14px 14px 12px; display: flex; flex-direction: column; }
+.signal > button { width: 100%; margin-top: auto; }
+.signal > .grave { margin: 10px 0 12px; }
+.annonce { display: flex; align-items: center; gap: 14px; min-height: 97px; }
+.cadran { flex: none; width: 76px; height: 76px; }
+.cadran circle { fill: none; stroke-width: 5; stroke: #22303a; }
+.cadran .reste { stroke: currentColor; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.cadran path { fill: currentColor; transform-origin: 50% 50%; }
+.sens { font-size: clamp(33px, 9.6vw, 46px); line-height: 1; font-weight: 700; letter-spacing: -.035em; }
+.sous { margin-top: 7px; color: var(--grave); font-size: 15px; line-height: 1.35; }
+.signal[data-etat=haut] .annonce { color: var(--haut); }
+.signal[data-etat=bas] .annonce { color: var(--bas); }
+.signal[data-etat=analyse] .annonce { color: var(--ambre); }
+.signal[data-etat=fini] .annonce, .signal[data-etat=pause] .annonce { color: var(--encre); }
+.signal[data-etat=analyse] .reste { animation: tour 1.1s linear infinite; }
+@keyframes tour { to { transform: rotate(270deg); } }
+
+.voyants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.voyants div { padding: 7px 10px 9px; border-radius: 5px; background: #18222a; }
+.voyants small, .voyants b { display: block; white-space: nowrap; }
+.voyants small { font-size: 13px; color: var(--grave); }
+.voyants b { font-size: 17px; line-height: 1.3; }
+.voyants .haut { background: #12462a; } .voyants .bas { background: #5a211c; }
+.voyants .haut small, .voyants .bas small { color: #e4ece8; }
+
+.scanner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.scanner button { min-height: 50px; padding: 5px 8px; font-size: 14px; line-height: 1.2; background: transparent; border-color: #2a3842; align-content: center; gap: 4px; }
+.scanner button[aria-pressed=true] { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+.scanner button.elu { background: #1d2a33; border-color: #5b707f; }
+.fleches { display: flex; gap: 5px; }
+.fleches i { width: 0; height: 0; border: 5px solid transparent; }
+.fleches .haut { border-bottom: 8px solid var(--haut); border-top: 0; }
+.fleches .bas { border-top: 8px solid var(--bas); border-bottom: 0; }
+.fleches .nul { width: 10px; height: 3px; border: 0; background: #5b707f; align-self: center; }
+
+.compte { margin-top: 26px; }
+.solde { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.solde b { font-size: clamp(38px, 11vw, 54px); line-height: 1.1; letter-spacing: -.035em; }
+dl { display: grid; grid-template-columns: 1fr auto; margin: 10px 0 12px; }
+dt, dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--filet); }
+dd { text-align: right; font-weight: 700; padding-left: 14px; white-space: nowrap; }
+.boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.pourquoi { margin-top: 40px; max-width: 780px; }
+.barres { position: relative; margin: 34px 0 10px; padding-left: 68px; }
+.barres div { position: relative; height: 32px; }
+.barres span { position: absolute; left: -68px; line-height: 32px; font-size: 15px; }
+.barres i { position: absolute; left: 0; top: 6px; height: 20px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--cyan); }
+.barres b { position: absolute; z-index: 1; top: 5px; line-height: 22px; margin-left: 5px; padding: 0 5px; background: var(--panneau); font-size: 15px; font-weight: 400; white-space: nowrap; }
+.barres .seuil { position: absolute; top: -8px; bottom: 0; left: 68px; right: 0; height: auto; pointer-events: none; }
+.barres .seuil::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 2px dashed var(--ambre); }
+.barres .seuil em { position: absolute; bottom: 100%; left: var(--x); transform: translateX(-12px); font-style: normal; font-size: 14px; color: var(--ambre); white-space: nowrap; }
+.pourquoi p + p { margin-top: 10px; }
+footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--filet); max-width: 780px; }
+footer p + p { margin-top: 8px; }
+a { color: var(--cyan); }
+
+@media (min-width: 900px) {
+  main { padding: 20px 24px 64px; }
+  h1 { font-size: 30px; }
+  .durees { max-width: 560px; }
+  .poste { grid-template-columns: minmax(0, 1.75fr) minmax(360px, 1fr); }
+  .cours { height: auto; min-height: 440px; }
+  .signal { padding: 20px; }
+  .sens { font-size: 45px; }
+  .bas-de-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 56px; align-items: start; }
+  .pourquoi { margin-top: 26px; }
+}
+@media (max-width: 372px) { .fictif { order: 3; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="entete">
+    <h1>Le direct</h1><span class="fictif">Argent fictif</span>
+    <fieldset class="modes" aria-label="Prix utilisés">
+      <label class="touche"><input type="radio" name="mode" value="direct" checked><span>En direct</span></label>
+      <label class="touche"><input type="radio" name="mode" value="rejouer"><span>Rejouer</span></label>
+    </fieldset>
+  </header>
+  <fieldset class="durees" id="durees" aria-label="Durée d'un trade"></fieldset>
+  <p class="grave" id="statut">Connexion aux prix…</p>
+  <fieldset class="durees" id="jours" aria-label="Journée à rejouer" hidden></fieldset>
+
+  <div class="poste" style="margin-top:10px">
+    <section class="ecran cours" aria-label="Le cours"><canvas id="cours"></canvas><p class="titre" id="titre"></p></section>
+    <section class="ecran signal" id="signal" data-etat="analyse" aria-label="Le signal du bot">
+      <div class="annonce">
+        <svg class="cadran" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="33"/><circle class="reste" id="reste" cx="38" cy="38" r="33" pathLength="100" stroke-dasharray="28 100"/><path id="fleche" d=""/></svg>
+        <div><p class="sens" id="sens">Analyse</p><p class="sous" id="sous">Il attend les premiers prix.</p></div>
+      </div>
+      <div class="voyants" id="voyants"></div>
+      <div class="scanner" id="scanner"></div>
+      <p class="grave" id="aide"></p>
+      <button type="button" id="pause">Pause</button>
+    </section>
+  </div>
+
+  <div class="bas-de-page">
+  <section class="compte">
+    <h2>Le compte du bot</h2>
+    <p class="solde"><b id="solde"></b><span class="grave" id="depart"></span></p>
+    <dl>
+      <dt>Bonnes directions</dt><dd id="justes"></dd>
+      <dt>Gagné sur les mouvements</dt><dd id="brut"></dd>
+      <dt>Frais payés</dt><dd id="frais"></dd>
+      <dt>Résultat s'il avait parié l'inverse</dt><dd id="inverse"></dd>
+    </dl>
+    <p class="grave" id="mesure"></p>
+    <div class="boutons"><button type="button" id="zero"></button></div>
+  </section>
+
+  <section class="pourquoi">
+    <h2>Pourquoi les trades éclair perdent</h2>
+    <p id="explication"></p>
+    <div class="barres" id="barres"></div>
+    <p class="grave">Mouvement moyen du bitcoin selon la durée du trade, de janvier 2022 à décembre 2026, minute par minute (Bitstamp).</p>
+    <p>Sur ces cinq ans, les trois voyants ont trouvé le bon sens 48 à 49 fois sur 100 : autant jouer à pile ou face, en payant des frais à chaque lancer. C'est pour ça que ton bot principal ne décide qu'une fois par jour.</p>
+  </section>
+  </div>
+
+  <footer class="grave">
+    <p>Rien n'est acheté ni vendu : la page lit les prix publics de Bitvavo et fait les comptes sur ton écran. Elle joue tant qu'elle reste ouverte. L'écart entre prix d'achat et prix de vente n'est pas compté, donc la réalité serait un peu moins bonne.</p>
+    <p>Ne recopie pas ces signaux sur un site d'options binaires. Sur les cours marqués « OTC », c'est le site qui fabrique le prix : ce qui se passe ici ne dit rien de ce qu'il affichera.</p>
+    <p id="lien" hidden><a href="tableau-de-bord.html">Ouvrir le tableau de bord du bot principal</a></p>
+  </footer>
+</main>
+
+<script type="application/json" id="reglages">__REGLAGES__</script>
+<script type="application/json" id="journees">__JOURNEES__</script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const R = JSON.parse($("reglages").textContent), JOURS = JSON.parse($("journees").textContent);
+const FRAIS = R.frais / 100, SYM = R.cryptos.map(c => c[0]), NOM = Object.fromEntries(R.cryptos);
+const TOUTES = [[5e3, "5 s"], [3e4, "30 s"], [6e4, "1 min"], [3e5, "5 min"], [9e5, "15 min"], [36e5, "1 h"]];
+const LIBELLE = Object.fromEntries(TOUTES);
+const FENETRE = { 5e3: [9e4, 3e3], 3e4: [36e4, 1e4], 6e4: [6e5, 2e4], 3e5: [54e5, 18e4], 9e5: [108e5, 3e5], 36e5: [36e6, 12e5] };
+const POSSIBLES = { direct: TOUTES.map(d => d[0]), rejouer: [3e5, 9e5, 36e5] };
+const VITESSE = 250;          // en rediffusion : une minute de prix dure 250 ms à l'écran
+const doux = matchMedia("(prefers-reduced-motion: reduce)");
+
+// ------------------------------------------------------------ écriture des nombres
+const nf = d => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const FMT = [0, 1, 2, 3, 4, 5, 6].map(nf);
+const nombre = (v, d) => FMT[d].format(Math.abs(v));
+const moins = (v, d) => v < 0 && Number(Math.abs(v).toFixed(d)) > 0;
+const euros = v => (moins(v, 2) ? "−" : "") + nombre(v, 2) + "\u00a0€";
+const gain = v => (moins(v, 2) ? "−" : Number(v.toFixed(2)) > 0 ? "+" : "") + nombre(v, 2) + "\u00a0€";
+const petit = v => v && Math.abs(v) < .01 ? (v < 0 ? "−" : "+") + nombre(v, 4) + "\u00a0€" : gain(v);      // sous le centime, on montre quand même
+const pct = (v, d = 2) => (moins(v * 100, d) ? "−" : Number((v * 100).toFixed(d)) > 0 ? "+" : "") + nombre(v * 100, d) + "\u00a0%";
+const decimales = p => mode === "rejouer" ? 0 : p >= 1e4 ? 1 : p >= 100 ? 2 : p >= 1 ? 4 : 5;
+const prixFr = p => nombre(p, decimales(p)) + "\u00a0€";
+const heureFr = (t, s) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", ...(s ? { second: "2-digit" } : {}) });
+
+// ------------------------------------------------------------ les prix
+// Pour chaque crypto : p = prix en ce moment, tics = [heure, prix], mn = bougies d'une minute [début, ouverture, haut, bas, clôture]
+let S = {};
+const vide = () => ({ p: 0, tics: [], mn: [] });
+
+function tic(s, t, p) {
+  const c = S[s];
+  if (!c || !(p > 0)) return;
+  c.p = p; c.tics.push([t, p]);
+  if (c.tics.length > 9000) c.tics.splice(0, 3000);
+  const m = Math.floor(t / 6e4) * 6e4;
+  let d = c.mn[c.mn.length - 1];
+  if (!d || m > d[0]) {
+    if (d) for (let k = d[0] + 6e4; k < m; k += 6e4) c.mn.push([k, d[4], d[4], d[4], d[4]]);     // minutes sans échange
+    const o = d ? d[4] : p;
+    c.mn.push([m, o, Math.max(o, p), Math.min(o, p), p]);
+  } else if (m === d[0]) { d[2] = Math.max(d[2], p); d[3] = Math.min(d[3], p); d[4] = p; }
+}
+
+function prixA(c, t) {          // le dernier prix connu à l'heure t
+  const x = c.tics;
+  if (x.length && x[0][0] <= t) {
+    let a = 0, b = x.length - 1;
+    while (a < b) { const m = (a + b + 1) >> 1; x[m][0] <= t ? a = m : b = m - 1; }
+    return x[a][1];
+  }
+  for (let i = c.mn.length - 1; i >= 0; i--) if (c.mn[i][0] + 6e4 <= t) return c.mn[i][4];
+  return c.mn.length ? c.mn[0][1] : 0;
+}
+
+function rsi(c, n = 14) {
+  const x = c.mn.slice(-120).map(b => b[4]);
+  let h = 0, b = 0;
+  for (let i = 1; i < x.length; i++) {
+    const d = x[i] - x[i - 1], k = i < n ? 1 / i : 1 / n;
+    h += (Math.max(d, 0) - h) * k; b += (Math.max(-d, 0) - b) * k;
+  }
+  return h + b ? 100 * h / (h + b) : 50;
+}
+
+function lire(s) {              // les trois voyants d'une crypto, et le sens majoritaire
+  const c = S[s], t = flux.heure(), court = duree < 6e4 ? 3e4 : 18e4;
+  const tendance = c.p / prixA(c, t - 9e5) - 1, elan = c.p / prixA(c, t - court) - 1, r = rsi(c);
+  const v = [Math.sign(tendance), r > 50.5 ? 1 : r < 49.5 ? -1 : 0, Math.sign(elan)];
+  const x = c.mn.slice(-61).map(b => b[4]);
+  const bruit = x.slice(1).reduce((a, p, i) => a + Math.abs(p / x[i] - 1), 0) / Math.max(1, x.length - 1) || 1e-6;
+  const total = v[0] + v[1] + v[2];
+  return { s, v, sens: Math.sign(total), net: Math.abs(total), force: Math.abs(tendance) / bruit,
+    textes: [pct(tendance), nombre(r, 0), pct(elan, court < 6e4 ? 3 : 2)], court };
+}
+
+function choisir(liste) {       // la plus nette ; pour un trade éclair, parmi celles dont le prix bouge en ce moment
+  const bouge = s => { const x = S[s].tics, t = flux.heure() - 6e4; let n = 0; for (let i = x.length - 1; i > 0 && x[i][0] > t; i--) n += x[i][1] !== x[i - 1][1]; return n; };
+  let l = liste.map(lire).filter(l => l.sens);
+  if (duree <= 3e4 && l.some(q => bouge(q.s) >= 8)) l = l.filter(q => bouge(q.s) >= 8);
+  return l.sort((a, b) => b.net - a.net || b.force - a.force)[0];
+}
+
+function fluxDirect() {
+  let ws, vivant = true, ouvert = false, essais = 0, decalage = 0, dernier = 0;
+  const f = { pret: false, heure: () => Date.now() + decalage, avancer() {}, arreter() { vivant = false; clearInterval(garde); try { ws.close(); } catch {} } };
+  const livre = {};
+  const garde = setInterval(() => { if (ws && f.pret && Date.now() - dernier > 25e3) { const muette = ws; try { muette.close(); } catch {} perdu(muette); } }, 5e3);
+  const perdu = moi => {
+    if (!vivant || moi !== ws) return;      // une seule fois par connexion
+    ws = null; f.pret = false;
+    if (!ouvert) return sansDirect();
+    annuler(); afficher(); $("statut").textContent = "Connexion coupée, je me rebranche…";
+    setTimeout(brancher, Math.min(2e4, 1500 * 2 ** essais++));
+  };
+  const milieu = s => { const l = livre[s]; if (l.a > 0 && l.v > 0) tic(s, f.heure(), (l.a + l.v) / 2); };
+  function brancher() {
+    if (!vivant) return;
+    try { ws = new WebSocket("wss://ws.bitvavo.com/v2/"); } catch { ws = null; return void setTimeout(perdu, 0, null); }
+    const moi = ws;
+    setTimeout(() => { if (moi.readyState !== 1) perdu(moi); }, 5e3);      // certaines pages bloquent la connexion sans rien dire
+    ws.onopen = () => {
+      ouvert = true; dernier = Date.now(); S = {}; SYM.forEach(s => { S[s] = vide(); livre[s] = {}; });
+      const dire = o => ws.send(JSON.stringify(o));
+      dire({ action: "getTime", requestId: 1 });
+      SYM.forEach((s, i) => {
+        dire({ action: "getCandles", requestId: 100 + i, market: s + "-EUR", interval: "1m", limit: 720 });
+        dire({ action: "getTrades", requestId: 200 + i, market: s + "-EUR", limit: 400 });
+        dire({ action: "getTickerBook", requestId: 300 + i, market: s + "-EUR" });
+      });
+      dire({ action: "subscribe", channels: [{ name: "ticker", markets: SYM.map(s => s + "-EUR") }] });
+    };
+    ws.onmessage = e => {
+      dernier = Date.now(); essais = 0;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      const r = d.response, id = d.requestId || 0, s = SYM[id % 100];
+      if (d.event === "ticker") {
+        const q = (d.market || "").split("-")[0], l = livre[q];
+        if (!l) return;
+        if (d.bestBid) l.a = +d.bestBid; if (d.bestAsk) l.v = +d.bestAsk;
+        milieu(q);
+      } else if (id === 1 && r) decalage = r.time - Date.now();
+      else if (id >= 100 && id < 200 && Array.isArray(r) && r.length) {
+        const b = r.map(x => x.slice(0, 5).map(Number)).sort((a, c) => a[0] - c[0]), plein = [];
+        for (const x of b) { let d = plein[plein.length - 1]; while (d && x[0] > d[0] + 6e4) plein.push(d = [d[0] + 6e4, d[4], d[4], d[4], d[4]]); plein.push(x); }
+        const suite = S[s].mn.filter(x => x[0] > plein[plein.length - 1][0]);
+        S[s].mn = plein.concat(suite);
+        if (!S[s].p) S[s].p = plein[plein.length - 1][4];
+      } else if (id >= 200 && id < 300 && Array.isArray(r)) {
+        const anciens = r.map(x => [+x.timestamp, +x.price]).sort((a, c) => a[0] - c[0]);
+        const debut = S[s].tics.length ? S[s].tics[0][0] : Infinity;
+        S[s].tics = anciens.filter(x => x[0] < debut).concat(S[s].tics);
+      } else if (id >= 300 && id < 400 && r) {
+        const x = Array.isArray(r) ? r[0] : r;
+        if (x && !livre[s].a) { livre[s].a = +x.bid; livre[s].v = +x.ask; milieu(s); }
+      }
+      if (!f.pret && SYM.some(q => S[q].p && S[q].mn.length > 20)) { f.pret = true; statut(); }
+    };
+    ws.onclose = () => perdu(moi);
+  }
+  brancher();
+  return f;
+}
+
+function fluxRejouer(j) {
+  const p = []; j.prix.split(" ").forEach((x, i) => p.push(i ? p[i - 1] + +x : +x));
+  const debut = Date.parse(j.date + "T00:00:00Z"), chauffe = 60;
+  S = { BTC: vide() };
+  let i = 0, t = debut + chauffe * 6e4;
+  const f = { pret: true, fini: false, heure: () => t, arreter() {},
+    avancer(ms) {
+      t = Math.min(t + ms / VITESSE * 6e4, debut + p.length * 6e4);
+      while (i < p.length && debut + (i + 1) * 6e4 <= t) { tic("BTC", debut + (i + 1) * 6e4 - 1, p[i]); i++; }
+      if (i >= p.length) f.fini = true;
+    } };
+  f.avancer(0);
+  return f;
+}
+
+// ------------------------------------------------------------ le compte (gardé dans ce navigateur, un par mode et par durée)
+let comptes = {};
+try { comptes = JSON.parse(localStorage.getItem("direct-1")) || {}; } catch {}
+const neuf = () => ({ n: 0, j: 0, r: 0, brut: 0, frais: 0, mouv: 0 });
+const cle = () => mode === "direct" ? "d" + duree : "r" + jour + "-" + duree;
+const compte = () => comptes[cle()] ||= neuf();
+const garder = () => { try { localStorage.setItem("direct-1", JSON.stringify(comptes)); } catch {} };
+
+// ------------------------------------------------------------ le bot : il analyse, il annonce, il joue, il compte
+let mode = "direct", duree = 5e3, choix = "", jour = 0, enPause = false, flux = null;
+let phase = "analyse", depuis = 0, lectures = [], trade = null, vue = SYM[0], passes = [];
+
+function annuler() { trade = null; phase = "analyse"; depuis = performance.now(); lectures = []; }
+
+function ouvrir(l) {
+  const c = S[l.s], t = flux.heure();
+  trade = { s: l.s, sens: l.sens, l, t0: t, fin: t + duree, p0: c.p };
+  vue = l.s; phase = "trade";
+}
+
+function fermer() {
+  const p1 = prixA(S[trade.s], trade.fin), m = p1 / trade.p0 - 1;
+  const brut = R.mise * trade.sens * m, frais = R.mise * FRAIS * (2 + m), c = compte();
+  c.n++; c.brut += brut; c.frais += frais; c.mouv += Math.abs(m);
+  if (brut > 0) c.j++; else if (brut < 0) c.r++;
+  garder();
+  Object.assign(trade, { p1, brut, frais });
+  passes.push(trade); if (passes.length > 40) passes.shift();
+  phase = "fini"; depuis = performance.now();
+}
+
+let avant = performance.now();
+function boucle() {
+  const r = performance.now(), dt = Math.min(r - avant, 400); avant = r;
+  if (!flux || !flux.pret || enPause) return;
+  flux.avancer(dt);
+  if (flux.fini && phase !== "trade") { if (phase !== "bout") { phase = "bout"; afficher(); } return; }
+  const vite = mode === "rejouer";
+  if (phase === "analyse") {
+    const liste = mode === "rejouer" ? ["BTC"] : SYM.filter(s => S[s].p && S[s].mn.length > 20 && (!choix || s === choix));
+    const pas = vite ? 0 : 230, vus = Math.min(liste.length, 1 + Math.floor((r - depuis) / (pas || 1)));
+    while (lectures.length < vus) lectures.push(lire(liste[lectures.length]));
+    if (lectures.length === liste.length && r - depuis > (vite ? 700 : pas * liste.length + 700)) {
+      const mieux = choisir(liste);
+      if (mieux) { lectures = lectures.map(l => l.s === mieux.s ? mieux : l); ouvrir(mieux); } else { depuis = r; lectures = []; }
+    }
+  } else if (phase === "trade") {
+    if (flux.heure() >= trade.fin) fermer();
+  } else if (phase === "fini" && r - depuis > (vite ? 1100 : 2600)) { phase = "analyse"; depuis = r; lectures = []; }
+  afficher();
+}
+
+// ------------------------------------------------------------ l'affichage
+const HAUT = "M38 21 L55 45 H45 V57 H31 V45 H21 Z", BAS = "M38 55 L55 31 H45 V19 H31 V31 H21 Z";
+const poser = (i, t) => { const e = $(i); if (e.textContent !== t) e.textContent = t; };
+const classe = v => v > 0 ? "haut" : v < 0 ? "bas" : "nul";
+
+function afficher() {
+  const l = trade ? trade.l : lectures[0] || null;
+  let etat = "analyse", sens = "Analyse", sous = "", arc = 28, fleche = "";
+  if (enPause) { etat = "pause"; sens = "En pause"; sous = "Il ne joue plus."; arc = 0; }
+  else if (phase === "bout") { etat = "fini"; sens = "Journée finie"; arc = 0; sous = `Il reste ${euros(R.capital + compte().brut - compte().frais)} sur ${nombre(R.capital, 0)}\u00a0€.`; }
+  else if (phase === "trade") {
+    const reste = Math.max(0, trade.fin - flux.heure()), sec = Math.ceil(reste / 1000);
+    etat = trade.sens > 0 ? "haut" : "bas"; sens = trade.sens > 0 ? "Plus haut" : "Plus bas"; fleche = trade.sens > 0 ? HAUT : BAS;
+    arc = 100 * reste / duree;
+    sous = `${NOM[trade.s]}, fin dans ${sec >= 3600 ? "1 h" : Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0")}`;
+  } else if (phase === "fini") {
+    etat = "fini"; arc = 0; fleche = trade.sens > 0 ? HAUT : BAS;
+    sens = gain(trade.brut - trade.frais);
+    sous = `${trade.brut > 0 ? "Bon sens" : trade.brut < 0 ? "Mauvais sens" : "Le prix n'a pas bougé"} : ${petit(trade.brut)}, moins ${euros(trade.frais)} de frais.`;
+  } else if (!flux || !flux.pret) sous = "Il attend les premiers prix.";
+  else sous = mode === "rejouer" ? "Il relit ses trois voyants." : lectures.length < 2 && !choix ? "Il compare les six cryptos." : `Il lit ${NOM[(lectures[lectures.length - 1] || { s: choix || vue }).s]}.`;
+  $("signal").dataset.etat = etat;
+  poser("sens", sens); poser("sous", sous);
+  $("reste").setAttribute("stroke-dasharray", `${arc.toFixed(1)} 100`);
+  if ($("fleche").getAttribute("d") !== fleche) $("fleche").setAttribute("d", fleche);
+
+  const v = [["Tendance", 0], ["RSI", 1], ["Élan", 2]]
+    .map(([t, i]) => `<div class="${l ? classe(l.v[i]) : ""}"><small>${t}</small><b>${l ? l.textes[i] : "–"}</b></div>`).join("");
+  if ($("voyants").dataset.h !== v) { $("voyants").dataset.h = v; $("voyants").innerHTML = v; }
+
+  for (const b of $("scanner").children) {
+    const x = lectures.find(l => l.s === b.dataset.s);
+    b.setAttribute("aria-pressed", choix === b.dataset.s);
+    b.classList.toggle("elu", !!trade && phase !== "analyse" && trade.s === b.dataset.s);
+    const f = (x ? x.v : [0, 0, 0]).map(v => `<i class="${classe(v)}"></i>`).join("");
+    if (b.lastChild.innerHTML !== f) b.lastChild.innerHTML = f;
+  }
+
+  const c = compte(), sens2 = c.j + c.r, solde = R.capital + c.brut - c.frais;
+  poser("solde", euros(solde));
+  poser("depart", `au départ ${nombre(R.capital, 0)}\u00a0€, ${R.mise}\u00a0€ par trade`);
+  poser("justes", sens2 ? `${c.j} sur ${sens2} (${Math.round(100 * c.j / sens2)}\u00a0%)` : "–");
+  poser("brut", gain(c.brut)); poser("frais", gain(-c.frais)); poser("inverse", gain(-c.brut - c.frais));
+  poser("mesure", c.n ? `${c.n} trade${c.n > 1 ? "s" : ""} de ${LIBELLE[duree]}. Le prix y a bougé de ${nombre(100 * c.mouv / c.n, 3)}\u00a0% en moyenne, un aller-retour coûte ${nombre(200 * FRAIS, 2)}\u00a0%.`
+    : `Aucun trade de ${LIBELLE[duree]} pour l'instant.`);
+}
+
+function statut() {
+  if (mode === "rejouer") {
+    const j = JOURS[jour];
+    $("statut").textContent = `Les vrais prix du bitcoin le ${j.nom} 2026, en accéléré.`;
+  } else if (flux && flux.pret) $("statut").textContent = "Les vrais prix de Bitvavo, à la seconde.";
+}
+
+function sansDirect() {
+  changer({ mode: "rejouer" });
+  $("statut").textContent = "Pas de prix en direct sur cette page. En attendant, une vraie journée en accéléré.";
+}
+
+// ------------------------------------------------------------ le graphique
+const toile = $("cours"), g = toile.getContext("2d");
+let bas = 0, haut = 0, vueAvant = "";
+
+function bougies(c, t0, t1, pas) {
+  const x = [];
+  const ajouter = (t, o, h, b, f) => {
+    const k = Math.floor(t / pas) * pas, d = x[x.length - 1];
+    if (d && d[0] === k) { d[2] = Math.max(d[2], h); d[3] = Math.min(d[3], b); d[4] = f; }
+    else { const v = d ? d[4] : o; x.push([k, v, Math.max(v, h), Math.min(v, b), f]); }
+  };
+  if (pas < 6e4) {                // sous la minute : une bougie plate quand rien ne s'échange
+    let i = c.tics.length, v = prixA(c, t0);
+    while (i > 0 && c.tics[i - 1][0] >= t0) i--;
+    for (let k = Math.floor(t0 / pas) * pas; k <= t1; k += pas) {
+      const b = [k, v, v, v, v];
+      for (; i < c.tics.length && c.tics[i][0] < k + pas; i++) { const p = c.tics[i][1]; b[2] = Math.max(b[2], p); b[3] = Math.min(b[3], p); b[4] = p; }
+      v = b[4]; x.push(b);
+    }
+  } else for (const m of c.mn) if (m[0] >= t0 - pas && m[0] <= t1) ajouter(m[0], m[1], m[2], m[3], m[4]);
+  return x;
+}
+
+function dessiner() {
+  requestAnimationFrame(dessiner);
+  const L = toile.clientWidth, H = toile.clientHeight, dpr = devicePixelRatio || 1;
+  if (!L || !flux) return;
+  if (toile.width !== Math.round(L * dpr) || toile.height !== Math.round(H * dpr)) { toile.width = Math.round(L * dpr); toile.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, L, H);
+  const s = S[vue] ? vue : Object.keys(S)[0], c = S[s];
+  if (!c || !c.p) return;
+  const t = flux.heure(), [large, pas] = FENETRE[duree], marge = Math.max(duree * 1.12, large * .16);
+  const ruban = 84, l = L - ruban, h0 = 40, h1 = H - 26;
+  const t0 = t - large, t1 = t + marge, X = q => (q - t0) / (t1 - t0) * l;
+  const x = bougies(c, t0, t, pas), actif = trade && trade.s === s && (phase === "trade" || phase === "fini") ? trade : null;
+  let mi = Math.min(c.p, ...x.map(b => b[3])), ma = Math.max(c.p, ...x.map(b => b[2]));
+  if (actif) { mi = Math.min(mi, actif.p0); ma = Math.max(ma, actif.p0); }
+  const pad = Math.max((ma - mi) * .14, c.p * 5e-5); mi -= pad; ma += pad;
+  if (vueAvant !== s + duree + mode + jour || doux.matches) { bas = mi; haut = ma; vueAvant = s + duree + mode + jour; }
+  bas += (mi - bas) * .12; haut += (ma - haut) * .12;
+  const Y = p => h1 - (p - bas) / (haut - bas) * (h1 - h0);
+
+  // le ruban des prix, à droite, comme un altimètre
+  g.fillStyle = "#121b22"; g.fillRect(l, 0, ruban, H);
+  const brutPas = (haut - bas) / 4, dix = 10 ** Math.floor(Math.log10(brutPas)), nice = [1, 2, 5, 10].map(k => k * dix).find(k => k >= brutPas);
+  const dec = Math.max(0, Math.min(6, -Math.floor(Math.log10(nice) + 1e-9)));
+  g.font = "13px B612, sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+  for (let p = Math.ceil(bas / nice) * nice; p <= haut; p += nice) {
+    const y = Y(p); if (y < 30 || y > H - 18) continue;
+    g.strokeStyle = "#17222a"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(l, y); g.stroke();
+    g.strokeStyle = "#7d909d"; g.beginPath(); g.moveTo(l, y); g.lineTo(l + 7, y); g.stroke();
+    g.fillStyle = "#bfccd5"; g.fillText(FMT[dec].format(p), L - 8, y);
+  }
+
+  // l'heure, en bas
+  g.fillStyle = "#93a5b1"; g.textAlign = "center";
+  const pasT = [15e3, 3e4, 6e4, 12e4, 3e5, 9e5, 18e5, 36e5, 72e5, 108e5].find(k => (t1 - t0) / k <= (l > 500 ? 7 : 3.6)) || 144e5;
+  for (let q = Math.ceil(t0 / pasT) * pasT; q < t1; q += pasT) if (X(q) > 30 && X(q) < l - 30) g.fillText(heureFr(q, pasT < 6e4), X(q), H - 12);
+
+  // le trade en cours : zone où il gagne, prix d'entrée, fin
+  if (actif) {
+    const y = Y(actif.p0), a = X(actif.t0), b = X(actif.fin);
+    g.fillStyle = actif.sens > 0 ? "rgba(61,220,107,.13)" : "rgba(255,106,91,.14)";
+    actif.sens > 0 ? g.fillRect(a, 0, b - a, y) : g.fillRect(a, y, b - a, H - y);
+    g.strokeStyle = "#f3f6f8"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(b, 0); g.lineTo(b, H - 24); g.moveTo(a, y); g.lineTo(b, y); g.stroke(); g.setLineDash([]);
+  }
+
+  // les bougies
+  const e = Math.max(2, X(t0 + pas) * .66);
+  for (const [k, o, h, b, f] of x) {
+    const m = X(k + pas / 2), col = f > o ? "#3ddc6b" : f < o ? "#ff6a5b" : "#93a5b1";
+    if (m + e / 2 < 0) continue;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(m, Y(h)); g.lineTo(m, Y(b)); g.stroke();
+    const y1 = Y(Math.max(o, f)), y2 = Y(Math.min(o, f));
+    f > o ? g.fillRect(m - e / 2, y1, e, Math.max(1.5, y2 - y1)) : (g.fillRect(m - e / 2, y1, e, Math.max(1.5, y2 - y1)));
+  }
+
+  // les trades passés : un point à l'entrée, un à la sortie
+  for (const q of passes) if (q.s === s && q.fin > t0 && q !== actif) {
+    g.strokeStyle = "#c9d5dc"; g.globalAlpha = .55; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(X(q.t0), Y(q.p0)); g.lineTo(X(q.fin), Y(q.p1)); g.stroke(); g.globalAlpha = 1;
+  }
+  if (actif) {
+    g.fillStyle = "#f3f6f8"; g.beginPath(); g.arc(X(actif.t0), Y(actif.p0), 4.5, 0, 7); g.fill();
+    if (phase === "fini") {
+      const texte = gain(actif.brut - actif.frais); g.font = "bold 14px B612, sans-serif";
+      const w = g.measureText(texte).width + 16, xx = Math.min(l - w - 4, Math.max(4, X(actif.fin) - w / 2)), yy = Math.max(34, Y(actif.p1) - 38);
+      g.fillStyle = actif.brut - actif.frais > 0 ? "#3ddc6b" : "#ff6a5b"; g.beginPath(); g.roundRect(xx, yy, w, 26, 5); g.fill();
+      g.fillStyle = "#07120b"; g.textAlign = "center"; g.fillText(texte, xx + w / 2, yy + 14);
+    }
+  }
+
+  // le prix en ce moment
+  const y = Math.max(14, Math.min(H - 14, Y(c.p))), txt = nombre(c.p, decimales(c.p));
+  g.strokeStyle = "#64d8f0"; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(t), y); g.lineTo(l, y); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#64d8f0"; g.beginPath(); g.moveTo(l - 6, y); g.lineTo(l + 4, y - 13); g.lineTo(L, y - 13); g.lineTo(L, y + 13); g.lineTo(l + 4, y + 13); g.fill();
+  g.fillStyle = "#06141a"; g.font = `bold ${txt.length > 8 ? 13 : 14}px B612, sans-serif`; g.textAlign = "right"; g.fillText(txt, L - 6, y + 1);
+
+  const ti = `<b>${NOM[s]}</b> en euros` + (mode === "rejouer" ? `, ${heureFr(t)}` : "");
+  if ($("titre").dataset.h !== ti) { $("titre").dataset.h = ti; $("titre").innerHTML = ti; }
+}
+
+// ------------------------------------------------------------ les commandes
+function changer(n) {
+  if (n.mode) mode = n.mode;
+  if (n.jour != null) jour = n.jour;
+  if (n.duree) duree = n.duree;
+  if (!POSSIBLES[mode].includes(duree)) duree = POSSIBLES[mode][0];
+  if (n.mode || n.jour != null) {
+    if (flux) flux.arreter();
+    passes = []; S = {}; vue = "BTC";
+    $("statut").textContent = "Connexion aux prix…";
+    flux = null; annuler();
+    flux = mode === "direct" ? fluxDirect() : fluxRejouer(JOURS[jour]);
+    if (mode === "rejouer") { comptes = Object.fromEntries(Object.entries(comptes).filter(([k]) => !k.startsWith("r"))); }
+  } else { passes = []; if (mode === "rejouer") { delete comptes[cle()]; flux = fluxRejouer(JOURS[jour]); } }
+  annuler();
+  document.querySelectorAll("[name=mode]").forEach(e => e.checked = e.value === mode);
+  document.querySelectorAll("[name=duree]").forEach(e => { e.checked = +e.value === duree; e.closest("label").hidden = !POSSIBLES[mode].includes(+e.value); });
+  document.querySelectorAll("[name=jour]").forEach(e => e.checked = +e.value === jour);
+  $("jours").hidden = mode !== "rejouer"; $("scanner").hidden = mode === "rejouer";
+  $("aide").textContent = `Trois voyants : la tendance sur 15 min, le RSI et l'élan sur ${duree < 6e4 ? "30 s" : "3 min"}. La majorité donne le sens.` + (mode === "rejouer" ? "" : ` Il joue la crypto la plus nette${duree <= 3e4 ? " parmi celles qui bougent" : ""}. Touche une crypto pour ne jouer qu'elle.`);
+  $("zero").textContent = mode === "rejouer" ? "Recommencer la journée" : "Remettre le compte à zéro";
+  if (mode === "rejouer" || flux.pret) statut();
+  afficher();
+}
+
+const radios = (nom, liste) => liste.map(([v, t]) => `<label class="touche"><input type="radio" name="${nom}" value="${v}"><span>${t}</span></label>`).join("");
+$("durees").innerHTML = radios("duree", TOUTES);
+$("jours").innerHTML = radios("jour", JOURS.map((j, i) => [i, `${j.nom}<br>${j.variation > 0 ? "+" : "−"}${nombre(j.variation, 1)}\u00a0%`]));
+$("scanner").innerHTML = SYM.map(s => `<button type="button" data-s="${s}" aria-pressed="false"><span></span><span class="fleches"></span></button>`).join("");
+[...$("scanner").children].forEach(b => { b.firstChild.textContent = NOM[b.dataset.s]; b.onclick = () => { choix = choix === b.dataset.s ? "" : b.dataset.s; if (choix) vue = choix; annuler(); afficher(); }; });
+document.addEventListener("change", e => { const { name, value } = e.target; if (name === "mode") changer({ mode: value }); else if (name === "duree") changer({ duree: +value }); else if (name === "jour") changer({ jour: +value }); });
+$("pause").onclick = () => { enPause = !enPause; poser("pause", enPause ? "Reprendre" : "Pause"); if (enPause && mode === "direct") annuler(); depuis = performance.now(); afficher(); };
+$("zero").onclick = () => { delete comptes[cle()]; garder(); passes = []; if (mode === "rejouer") changer({ jour }); else { annuler(); afficher(); } };
+
+// ------------------------------------------------------------ pourquoi les trades éclair perdent
+const MOUV = [["1 min", .0426], ["5 min", .0973], ["15 min", .1680], ["1 h", .3358], ["4 h", .6856], ["1 jour", 1.8283]], MAX = 2.5, cout = 200 * FRAIS;
+$("explication").textContent = `Acheter puis revendre coûte ${nombre(cout, 2)}\u00a0% de frais. Tant que le prix bouge moins que ça, même un trade dans le bon sens perd de l'argent.`;
+$("barres").innerHTML = MOUV.map(([n, v]) => `<div><span>${n}</span><i style="width:${100 * v / MAX}%"></i><b style="left:${100 * v / MAX}%">${nombre(v, 2)}\u00a0%</b></div>`).join("")
+  + `<div class="seuil" style="--x:${100 * cout / MAX}%"><em>${nombre(cout, 2)}\u00a0% : les frais</em></div>`;
+$("lien").hidden = !/^(file|https):$/.test(location.protocol) || !/direct\.html/.test(location.pathname);
+if (location.protocol === "https:") $("lien").firstChild.href = "./";
+
+changer({ mode: "direct" });
+setInterval(boucle, 60);
+dessiner();
+}
+</script>
+</body>
+</html>

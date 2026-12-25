@@ -36,6 +36,7 @@ section { margin-top: 60px; }
 
 .entete { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .entete strong { font-size: 17px; }
+.entete a { margin-left: auto; color: inherit; font-size: 15px; text-underline-offset: 3px; }
 .fictif { border: 1.5px solid var(--encre); border-radius: 3px; padding: 2px 9px 3px; font-size: 13px; white-space: nowrap; }
 
 /* Les trois voyants : allumé = cette moyenne vote « bitcoin » */
@@ -116,7 +117,7 @@ footer p + p { margin-top: 8px; }
 </head>
 <body>
 <main>
-  <div class="entete"><strong>Bot crypto</strong><span class="fictif">Argent fictif</span></div>
+  <div class="entete"><strong>Bot crypto</strong><a href="direct.html">Voir le direct</a><span class="fictif">Argent fictif</span></div>
   <h1 id="decision"></h1>
   <p id="pourquoi"></p>
   <div class="voyants" id="voyants"></div>

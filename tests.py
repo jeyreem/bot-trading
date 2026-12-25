@@ -1,6 +1,7 @@
 """Les contrôles du bot. À relancer après chaque modification du code : python tests.py"""
 import json
 import random
+import re
 import shutil
 import tempfile
 import unittest
@@ -103,7 +104,8 @@ class Suivi(unittest.TestCase):
         self.regler(alerte_discord="", page_en_ligne="", nombre_altcoins=5)
         self.btc, (self.alts, _) = donnees.lire(), donnees.altcoins_du_passe()
         self.pannes = set()
-        self.patchs = [mock.patch.multiple(bot, ICI=d, JOURNAL=d / "journal", ETAT=d / "journal" / "etat.json", PAGE=d / "t.html", VEILLE=d / "veille",
+        self.patchs = [mock.patch.multiple(bot, ICI=d, JOURNAL=d / "journal", ETAT=d / "journal" / "etat.json", PAGE=d / "t.html", DIRECT=d / "direct.html",
+                                           VEILLE=d / "veille",
                                            NUAGE=d / "page", LISEZMOI=d / "README.md", RESULTATS=d / "donnees" / "test-du-passe.json"),
                        mock.patch.object(donnees, "FICHIER", d / "donnees" / "btc_eur.csv"),
                        mock.patch.object(bot.webbrowser, "open"), mock.patch("builtins.print")]
@@ -254,6 +256,26 @@ class Suivi(unittest.TestCase):
         bot.faire_le_point()
         bot.webbrowser.open.assert_called_once_with("https://exemple.github.io/bot/")
         self.assertFalse(bot.ETAT.exists())
+
+
+    def reglages_du_direct(self, page):
+        html = page.read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"__[A-Z_]+__", html), [])
+        bloc = lambda nom: json.loads(re.search(rf'id="{nom}">(.*?)</script>', html, re.S)[1])
+        for j in bloc("journees"):
+            self.assertEqual(len(j["prix"].split()), 1440)
+        return bloc("reglages")
+
+    def test_le_direct_suit_les_cryptos_et_les_frais_du_bot(self):
+        bot.ouvrir_le_direct()                          # avant le premier point : la liste de départ
+        r = self.reglages_du_direct(self.dossier / "direct.html")
+        self.assertEqual([s for s, _ in r["cryptos"]], ["BTC", *bot.ALTCOINS_DU_DIRECT])
+        self.assertEqual((r["frais"], r["mise"]), (0.25, 100.0))
+        self.regler(frais_par_ordre_pourcent=0.8)
+        etat = self.jouer("2026-05-01", "2026-05-01", nuage=True)
+        r = self.reglages_du_direct(self.dossier / "page" / "direct.html")
+        self.assertEqual([s for s, _ in r["cryptos"]], ["BTC", *etat["liste"]["altcoins"]])
+        self.assertEqual(r["frais"], 0.8)
 
 
 class Heures(unittest.TestCase):

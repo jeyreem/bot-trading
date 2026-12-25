@@ -2,6 +2,8 @@
 __pycache__/
 *.tmp
 tableau-de-bord.html
+/direct.html
 page/index.html
+page/direct.html
 journal/erreurs.txt
 ancienne-version/

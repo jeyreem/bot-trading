@@ -1,6 +1,7 @@
 """Bot crypto, en argent fictif : il décide, il note, il ne passe aucun ordre réel.
 
     python bot.py         fait le point du jour et ouvre le tableau de bord
+    python bot.py direct  ouvre le direct : des trades rapides, fictifs, sur les prix à la seconde
     python bot.py test    rejoue le passé avec les réglages actuels (quelques secondes)
     python bot.py auto    active ou coupe le lancement à l'ouverture de Windows
     python bot.py nuage   la ronde faite par GitHub toutes les heures
@@ -26,11 +27,13 @@ ETAT = JOURNAL / "etat.json"
 RESULTATS = ICI / "donnees" / "test-du-passe.json"
 VEILLE = ICI / "veille"
 PAGE = ICI / "tableau-de-bord.html"
+DIRECT = ICI / "direct.html"
 NUAGE = ICI / "page"
 LISEZMOI = ICI / "README.md"
 
 NOMS = ("bot", "btc", "garder")                 # les trois portefeuilles fictifs
 VERSION = 2
+ALTCOINS_DU_DIRECT = ["ETH", "SOL", "XRP", "HYPE", "ADA"]     # tant que le bot n'a pas encore fait sa liste
 DUREE_ALERTE = 30                               # jours pendant lesquels une alerte bloque une crypto
 
 
@@ -231,12 +234,14 @@ def faire_le_point(nuage=False, discret=False):
     if nuage:
         NUAGE.mkdir(exist_ok=True)
         tableau.ecrire(NUAGE / "index.html", contenu)
+        tableau.ecrire_direct(NUAGE / "direct.html", reglages, etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT)
         if change or not (NUAGE / "veille.json").exists():
             (NUAGE / "veille.json").write_text(json.dumps(tableau.pour_la_veille(etat, portefeuilles, alertes), ensure_ascii=False, indent=1),
                                                encoding="utf-8")
             LISEZMOI.write_text(tableau.lisezmoi(etat, portefeuilles, cours, alertes, maintenant), encoding="utf-8")
     else:
         tableau.ecrire(PAGE, contenu)
+        tableau.ecrire_direct(DIRECT, reglages, etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT)
 
     valeur = portefeuilles["bot"].valeur(cours)
     dire(f"\n{etat['phrase']}\nPortefeuille du bot : {tableau.euros(valeur)} (argent fictif)")
@@ -285,6 +290,18 @@ def tester_le_passe():
     faire_le_point()
 
 
+def ouvrir_le_direct():
+    """La page marche seule : pas besoin que le bot ait déjà tourné."""
+    reglages, _, _ = lire_reglages()
+    try:
+        altcoins = json.loads(ETAT.read_text(encoding="utf-8"))["liste"]["altcoins"]
+    except (OSError, ValueError, KeyError):
+        altcoins = []
+    tableau.ecrire_direct(DIRECT, reglages, altcoins or ALTCOINS_DU_DIRECT)
+    dire("J'ouvre le direct dans ton navigateur. Il joue tant que la page reste ouverte.")
+    webbrowser.open(DIRECT.as_uri())
+
+
 def lancement_auto():
     if os.name != "nt":
         dire("Cette commande ne marche que sous Windows.")
@@ -315,7 +332,7 @@ def avec_patience(essais, pause, **options):
             time.sleep(pause)
 
 
-COMMANDES = {"jour": faire_le_point, "test": tester_le_passe, "auto": lancement_auto,
+COMMANDES = {"jour": faire_le_point, "direct": ouvrir_le_direct, "test": tester_le_passe, "auto": lancement_auto,
              "discret": lambda: avec_patience(20, 30, discret=True),
              "nuage": lambda: avec_patience(3, 20, nuage=True)}
 

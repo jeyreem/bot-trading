@@ -170,13 +170,26 @@ def contenu(etat, reglages, portefeuilles, series, cours, prix, jours, alertes, 
     return page
 
 
+def _modele(nom, **textes):
+    """Remplit un modèle de page : les polices, puis chaque __NOM__."""
+    html = (ICI / nom).read_text(encoding="utf-8")
+    for repere, fichier in (("__POLICE_NORMALE__", "b612-normal.woff2"), ("__POLICE_GRASSE__", "b612-gras.woff2")):
+        html = html.replace(repere, base64.b64encode((ICI / fichier).read_bytes()).decode())
+    for repere, texte in textes.items():
+        html = html.replace(f"__{repere}__", texte.replace("</", "<\\/"))
+    return html
+
+
 def ecrire(destination, page):
-    html = (ICI / "tableau.html").read_text(encoding="utf-8")
-    police = lambda f: base64.b64encode((ICI / f).read_bytes()).decode()
-    html = html.replace("__POLICE_NORMALE__", police("b612-normal.woff2"))
-    html = html.replace("__POLICE_GRASSE__", police("b612-gras.woff2"))
-    html = html.replace("__DONNEES__", espaces(json.dumps(page, ensure_ascii=False)).replace("</", "<\\/"))
-    destination.write_text(html, encoding="utf-8")
+    destination.write_text(_modele("tableau.html", DONNEES=espaces(json.dumps(page, ensure_ascii=False))), encoding="utf-8")
+
+
+def ecrire_direct(destination, reglages, altcoins):
+    """La page du direct : elle va chercher les prix toute seule. On lui donne la liste des cryptos, les frais et trois journées à rejouer."""
+    page = {"capital": reglages["capital"], "mise": reglages["capital"] / 10, "frais": round(reglages["frais"] * 100, 4),
+            "cryptos": [[s, nom_de(s)] for s in ["BTC", *altcoins][:9]]}
+    destination.write_text(_modele("direct.html", REGLAGES=json.dumps(page, ensure_ascii=False),
+                                   JOURNEES=(ICI.parent / "donnees" / "journees.json").read_text(encoding="utf-8")), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- en ligne : pour l'agent de veille et pour GitHub
