@@ -12,3 +12,7 @@
 | 26/12/2026 | Idée du dot : bitcoin seul dosé par la volatilité sur 60 jours (prix Kraken) | 1 | 2 333 €, chute −34 % ; avec 1 jour de retard : 1 772 € | Abandonné : chute trop forte |
 
 Repère : garder ses bitcoins donne 1 123 €. Les lignes marquées « prix Kraken » utilisent les prix mis à jour le 25/12/2026.
+
+## Essai en cours
+
+Exposition égale, tout en bitcoin : accord du propriétaire donné le 26/12/2026. Protocole dans `2026-12-26-0005-claude.md`. Suivi chaque jour dans `journal/essai.csv` et sur le tableau de bord. Aucun réglage en cours de route.

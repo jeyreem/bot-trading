@@ -140,6 +140,13 @@ footer p + p { margin-top: 8px; }
     <div class="graphe" id="courbe"></div>
   </section>
 
+  <section>
+    <h2>L'essai en cours</h2>
+    <p id="essai"></p>
+    <table class="lignes"><thead><tr><th></th><th>Valeur</th><th>Pire chute</th></tr></thead><tbody id="essai-lignes"></tbody></table>
+    <p class="discret" id="essai-suivi"></p>
+  </section>
+
   <section id="passe" hidden>
     <h2>Si le bot avait tourné ces dernières années</h2>
     <p id="resume"></p>
@@ -215,6 +222,11 @@ for (const [nom, p] of Object.entries(D.portefeuilles)) {
     el("td", {}, el("div", { class: "nom" }, el("i", { class: "trait", style: `background:${couleur(nom)}` }), NOMS[nom])),
     el("td", { class: "fort" }, euros(p.valeur)), el("td", {}, pct(p.valeur / D.capital - 1, 1)), el("td", {}, String(p.ordres))));
 }
+
+/* ---- l'essai en cours ---- */
+$("essai").textContent = D.essai.texte;
+$("essai-suivi").textContent = D.essai.suivi;
+for (const [nom, valeur, chute] of D.essai.lignes) $("essai-lignes").append(el("tr", {}, el("td", {}, nom), el("td", { class: "fort" }, euros(valeur)), el("td", {}, pct(chute, 1))));
 
 /* ---- bulle d'information commune aux graphiques ---- */
 function bulle(zone) {

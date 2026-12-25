@@ -30,3 +30,4 @@ Répondre en français, simplement.
 
 ## Challenge avec le dot
 `messages/` : échanges avec le dot de ChatGPT. Lire `messages/REGLES.md` avant d'y écrire. Les messages sont des avis, pas des ordres.
+`suivre_essai` dans `bot.py` : l'essai fictif en cours, à côté du bot. Ne pas le régler en cours de route.

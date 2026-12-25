@@ -170,6 +170,37 @@ class Suivi(unittest.TestCase):
         for a, b in zip([h["valeurs"][0] for h in etat["historique"]], valeurs):
             self.assertAlmostEqual(a, b, delta=b * 1e-6)
 
+    def test_l_essai_a_la_meme_exposition_que_le_bot_en_bitcoin(self):
+        debut, fin = "2026-08-01", "2026-10-29"
+        self.raccourcir(donnees.numero(debut))
+        etat = self.jouer(debut, fin)
+        jours = [j for j in sorted(self.btc) if j <= donnees.numero(fin)]
+        prix = [self.btc[j] for j in jours]
+        btc = [strategies.part_allumee(v) for v in voyants(prix)]
+        cours, allumes, listes = passe.preparer_altcoins(jours, R)
+        i = jours.index(donnees.numero(debut))
+        parts = [{"BTC": sum(p.values())} for p in passe.parts_du_bot(jours, btc, allumes, listes, R)]
+        valeurs, p = passe.simuler({"BTC": prix[i:]}, parts[i:], R)
+        e = etat["essai"]
+        self.assertEqual(e["portefeuille"]["ordres"], p.ordres)
+        self.assertGreater(p.ordres, 3)
+        self.assertEqual(len(e["jours"]), len(etat["historique"]))
+        for a, b in zip(e["jours"], valeurs):
+            self.assertAlmostEqual(a["essai"], b, delta=b * 1e-6)
+        self.assertTrue(any(j["different"] for j in e["jours"]))
+        self.assertTrue((bot.JOURNAL / "essai.csv").exists())
+
+    def test_l_essai_demarre_sans_toucher_au_bot(self):
+        etat = self.jouer("2026-09-01", "2026-09-02")
+        del etat["essai"]
+        bot.ecrire_etat(etat)
+        with self.serveur(donnees.numero("2026-09-03")):
+            bot.faire_le_point(nuage=True)
+        apres = bot.lire_etat()
+        self.assertEqual(etat["portefeuilles"], apres["portefeuilles"])
+        self.assertEqual(etat["historique"][:-1], apres["historique"][:-1])
+        self.assertEqual(len(apres["essai"]["jours"]), 1)
+
     def test_la_liste_ecarte_stables_copies_et_trop_recentes(self):
         with self.serveur(donnees.numero("2026-09-10")):
             prix = [self.btc[j] for j in sorted(self.btc) if j < donnees.numero("2026-09-10")]

@@ -104,6 +104,42 @@ def ecrire_etat(etat):
     os.replace(brouillon, ETAT)
 
 
+def suivre_essai(etat, portefeuilles, depart, cours, reglages, maintenant):
+    """L'essai en cours : la même exposition que le bot, mais tout en bitcoin (protocole : messages/2026-12-26-0005-claude.md).
+
+    Il ne change rien au bot. Un jour compte comme « différent » quand le bot détient des altcoins.
+    """
+    bot = portefeuilles["bot"]
+    date = donnees.en_date(etat["dernier_jour"] + 1).isoformat()        # le jour de marché, pas l'horloge
+    e = etat.get("essai")
+    if e is None:
+        e = etat["essai"] = {"debut": date, "capital": depart, "portefeuille": vars(Portefeuille(depart)), "jours": []}
+    p = Portefeuille(**e["portefeuille"])
+    exposition = sum(bot.parts.values())
+    p.viser({"BTC": exposition}, cours, reglages)
+    e["portefeuille"] = vars(p)
+    jour = {"date": date, "heure": f"{maintenant:%H:%M}", "bitcoin": cours["BTC"], "exposition": round(exposition, 4),
+            "bot": bot.valeur(cours), "essai": p.valeur(cours), "different": any(n != "BTC" for n in bot.avoirs),
+            "ordres": p.ordres, "frais": round(p.frais, 2)}
+    if e["jours"] and e["jours"][-1]["date"] == jour["date"]:
+        e["jours"][-1] = jour
+    else:
+        e["jours"].append(jour)
+
+
+def exporter_essai(etat):
+    colonnes = ["date", "heure", "bitcoin", "exposition", "bot", "essai", "different", "ordres", "frais"]
+    texte = lambda v: "oui" if v is True else "non" if v is False else str(round(v, 4)).replace(".", ",") if isinstance(v, float) else v
+    try:
+        with open(JOURNAL / "essai.csv", "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(colonnes)
+            for j in etat["essai"]["jours"]:
+                w.writerow([texte(j[c]) for c in colonnes])
+    except PermissionError:
+        dire("essai.csv est ouvert dans un autre programme : il sera mis à jour au prochain passage.")
+
+
 def exporter_journal(etat):
     """Copie lisible dans Excel."""
     nombre = lambda v: f"{v:.2f}".replace(".", ",")
@@ -207,7 +243,7 @@ def faire_le_point(nuage=False, discret=False):
     cours["BTC"] = actuel
     portefeuilles = {n: Portefeuille(**etat["portefeuilles"][n]) for n in NOMS}
 
-    ordres = []
+    ordres, depart = [], portefeuilles["bot"].valeur(cours)     # avant les ordres du jour
     nouveau_jour = etat["dernier_jour"] != jours[-1]
     if nouveau_jour or sorted(alertes) != etat["bloquees"]:
         parts = decider(etat, prix, series, alertes, reglages)
@@ -223,11 +259,15 @@ def faire_le_point(nuage=False, discret=False):
         dire("Le bot a déjà décidé pour aujourd'hui : je mets juste les valeurs à jour.")
         change = not nuage                      # en ligne, on n'enregistre pas chaque petite variation de prix
 
+    if nouveau_jour or ordres or "essai" not in etat:
+        suivre_essai(etat, portefeuilles, depart, cours, reglages, maintenant)
+        change = True
     etat["portefeuilles"] = {n: vars(p) for n, p in portefeuilles.items()}
     etat["historique"][-1].update(prix=actuel, valeurs=[portefeuilles[n].valeur(cours) for n in NOMS])
     if change:
         ecrire_etat(etat)
         exporter_journal(etat)
+        exporter_essai(etat)
 
     contenu = tableau.contenu(etat, reglages, portefeuilles, series, cours, prix, jours, alertes, source, maintenant, resultats())
     contenu["en_ligne"] = nuage

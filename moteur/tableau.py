@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from . import donnees
+from .passe import pire_chute
 
 ICI = Path(__file__).resolve().parent
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet",
@@ -160,6 +161,7 @@ def contenu(etat, reglages, portefeuilles, series, cours, prix, jours, alertes, 
                  f"{pourcent(reglages['frais'], 2)} par ordre, plus {pourcent(reglages['glissement'], 2)} de glissement "
                  f"({pourcent(reglages['glissement_altcoins'], 2)} pour les altcoins, sauf l'ether). "
                  f"Mis à jour le {date_fr(maintenant.date())} à {maintenant.hour} h {maintenant.minute:02d}."),
+        "essai": essai(etat, cours),
         "passe": None,
     }
     if passe:
@@ -168,6 +170,25 @@ def contenu(etat, reglages, portefeuilles, series, cours, prix, jours, alertes, 
             hasard += " Attention : ce test date d'avant tes derniers réglages, relance TESTER-LE-PASSE."
         page["passe"] = {"annees": passe["annees"], "resume": resume, "limites": limites, "hasard": hasard}
     return page
+
+
+def essai(etat, cours):
+    """L'essai en cours, comparé au bot depuis le même jour."""
+    e = etat["essai"]
+    jours, p = e["jours"], e["portefeuille"]
+    debut = date.fromisoformat(e["debut"])
+    fin = date(debut.year + (debut.month + 2) // 12, (debut.month + 2) % 12 + 1, min(debut.day, 28))
+    differents = sum(j["different"] for j in jours)
+    en_cours = p["euros"] + p["avoirs"].get("BTC", 0.0) * cours["BTC"]
+    bot = etat["portefeuilles"]["bot"]
+    lignes = [["Le bot", bot["euros"] + sum(q * cours[n] for n, q in bot["avoirs"].items()), pire_chute([j["bot"] for j in jours])],
+              ["L'essai", en_cours, pire_chute([j["essai"] for j in jours])]]
+    return {"texte": (f"Une idée de ton dot : garder la même somme investie que le bot, mais tout en bitcoin. Commencé le {date_fr(debut)} avec "
+                      f"{euros(e['capital'])} fictifs, sans rien changer au bot."),
+            "lignes": lignes,
+            "suivi": (f"{differents} jour{'s' if differents > 1 else ''} sur 30 où les deux portefeuilles sont différents. "
+                      f"Verdict au plus tôt le {date_fr(fin)}, et pas avant ces 30 jours. "
+                      "L'idée est abandonnée si elle finit plus bas que le bot, ou si sa pire chute est plus grande.")}
 
 
 def _modele(nom, **textes):
