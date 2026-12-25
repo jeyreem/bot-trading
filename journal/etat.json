@@ -35,11 +35,11 @@
   {
    "date": "2026-12-25",
    "decision": "Rien à faire, tout en euros",
-   "prix": 46419.6,
+   "prix": 46614.8,
    "valeurs": [
     1000.0,
     1000.0,
-    997.0014992503749
+    1001.1940104450788
    ]
   }
  ],
@@ -57,23 +57,23 @@
  "derniers_prix": {
   "ETH": [
    20812,
-   1479.63
+   1484.58
   ],
   "SOL": [
    20812,
-   57.128
+   57.338
   ],
   "XRP": [
    20812,
-   0.762921
+   0.764103
   ],
   "HYPE": [
    20812,
-   65.277
+   65.505
   ],
   "ADA": [
    20812,
-   0.12111
+   0.12145
   ]
  },
  "fiches": {
@@ -216,5 +216,29 @@
    ]
   }
  },
- "phrase": "Le bot reste en euros."
+ "phrase": "Le bot reste en euros.",
+ "essai": {
+  "debut": "2026-12-25",
+  "capital": 1000.0,
+  "portefeuille": {
+   "euros": 1000.0,
+   "avoirs": {},
+   "parts": {},
+   "frais": 0.0,
+   "ordres": 0
+  },
+  "jours": [
+   {
+    "date": "2026-12-25",
+    "heure": "00:27",
+    "bitcoin": 46614.8,
+    "exposition": 0,
+    "bot": 1000.0,
+    "essai": 1000.0,
+    "different": false,
+    "ordres": 0,
+    "frais": 0.0
+   }
+  ]
+ }
 }
