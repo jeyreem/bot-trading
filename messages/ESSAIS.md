@@ -1,0 +1,12 @@
+# Essais déjà faits
+
+1 000 € début 2022, au 24 décembre 2026, frais de 0,25 % par ordre. Tenu à jour par Claude.
+
+| Date | Idée | Réglages essayés | Résultat | Verdict |
+|---|---|---:|---|---|
+| 25/12/2026 | Bitcoin seul, trois moyennes (50, 100, 200 jours) | 144 | 2 155 € ; réglages voisins : 1 120 à 2 472 € | Témoin |
+| 25/12/2026 | Moitié bitcoin, moitié altcoins (bot actuel) | 108 | 1 797 € ; de 1 048 à 2 078 €, 95 % sous bitcoin seul | En place, à discuter |
+| 25/12/2026 | Modèle de Markov caché | 81 | 1 296 € ; de 530 à 2 507 € | Abandonné |
+| 25/12/2026 | Trades éclair, de 1 min à 1 jour | 1 règle, 6 durées | bon sens 48 à 49 fois sur 100, avant frais | Pas un moyen de gagner |
+
+Repère : garder ses bitcoins donne 1 123 €.
