@@ -9,5 +9,6 @@
 | 25/12/2026 | Modèle de Markov caché | 81 | 1 296 € ; de 530 à 2 507 € | Abandonné |
 | 25/12/2026 | Trades éclair, de 1 min à 1 jour | 1 règle, 6 durées | bon sens 48 à 49 fois sur 100, avant frais | Pas un moyen de gagner |
 | 25/12/2026 | Idée du dot : même exposition, altcoins remplacés par du bitcoin (prix Kraken) | 1 | 2 014 €, chute −24 % ; bot actuel 1 823 €, −35 % ; bitcoin seul 2 217 €, −30 % | Critère du dot rempli |
+| 26/12/2026 | Idée du dot : bitcoin seul dosé par la volatilité sur 60 jours (prix Kraken) | 1 | 2 333 €, chute −34 % ; avec 1 jour de retard : 1 772 € | Abandonné : chute trop forte |
 
 Repère : garder ses bitcoins donne 1 123 €. Les lignes marquées « prix Kraken » utilisent les prix mis à jour le 25/12/2026.
