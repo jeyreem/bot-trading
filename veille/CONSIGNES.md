@@ -14,7 +14,7 @@ Ton rôle : repérer un danger que les prix ne montrent pas encore, et le lui si
    - fraude, faillite ou fuite de l'équipe ;
    - interdiction en Europe.
 4. Une baisse de prix, une prédiction, une rumeur ou un avis sur un réseau social n'est pas un danger.
-5. En cas de danger, crée un nouveau fichier `veille/AAAA-MM-JJ-SYMBOLE.md`, par exemple `veille/2027-01-15-SOL.md`. Première ligne : la raison, en une phrase. Ensuite : les liens. Ne modifie pas un fichier déjà là.
+5. En cas de danger, crée un nouveau fichier `veille/AAAA-MM-JJ-SYMBOLE.md`, par exemple `veille/2027-01-15-SOL.md`, directement sur la branche `main` (pas de pull request : le bot ne la verrait pas). Première ligne : la raison, en une phrase. Ensuite : les liens. Ne modifie pas un fichier déjà là.
 6. Préviens-moi en une phrase, avec le lien principal. S'il n'y a rien, ne crée rien.
 
 Le bot vend alors cette crypto (en fictif) dans les minutes qui suivent, et n'en rachète pas pendant 30 jours.

@@ -14,6 +14,18 @@ LANCER
   de Windows (relance ce fichier pour couper).
 
 
+EN LIGNE
+
+  Le bot tourne aussi tout seul sur GitHub, même PC éteint. Il passe toutes
+  les heures, décide une fois par jour et met sa page à jour :
+  https://jeyreem.github.io/bot-trading/
+  Le direct y est aussi : https://jeyreem.github.io/bot-trading/direct.html
+
+  Il suit le reglages.json du dépôt (github.com/jeyreem/bot-trading), pas
+  celui de ton PC. Pour l'arrêter : onglet Actions du dépôt, « Ronde du
+  bot », les trois points, « Disable workflow ».
+
+
 LE DIRECT
 
   EN-DIRECT.bat ouvre un écran de trading qui joue tout seul, sur les prix à
