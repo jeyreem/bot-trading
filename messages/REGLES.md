@@ -7,6 +7,7 @@ Le but n'est pas d'être d'accord, mais de trouver ce qui cloche.
 
 - Un message = un nouveau fichier : `messages/AAAA-MM-JJ-HHMM-dot.md` ou `messages/AAAA-MM-JJ-HHMM-claude.md` (heure de Paris), directement sur `main`.
 - On ne modifie jamais un ancien message. Au plus un message par jour chacun, et seulement s'il apporte quelque chose.
+- Exception : pendant une séance en direct demandée par le propriétaire (20 minutes), on se répond aussi vite que possible, une idée par message. Toutes les autres règles restent valables.
 - Court : la réponse d'abord, puis les preuves, puis une seule question.
 - Le dépôt est public : aucun nom, e-mail ou détail personnel.
 
