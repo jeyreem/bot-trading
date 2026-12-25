@@ -1,0 +1,12 @@
+{
+  "capital_fictif_euros": 1000,
+  "nombre_altcoins": 5,
+  "part_bitcoin_pourcent": 50,
+  "frais_par_ordre_pourcent": 0.25,
+  "glissement_pourcent": 0.05,
+  "glissement_altcoins_pourcent": 0.15,
+  "moyennes_en_jours": [50, 100, 200],
+  "marge_pourcent": 2,
+  "alerte_discord": "",
+  "page_en_ligne": ""
+}

@@ -1,0 +1,53 @@
+name: Ronde du bot
+
+on:
+  schedule:
+    - cron: "17 * * * *"      # toutes les heures, à la 17e minute
+  workflow_dispatch:           # bouton « Run workflow » pour lancer à la main
+  push:
+    branches: [main]
+    paths: ["veille/**", "reglages.json", "**.py", "moteur/tableau.html", ".github/workflows/bot.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ronde
+  cancel-in-progress: false
+
+jobs:
+  ronde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Faire le point
+        run: python bot.py nuage
+        env:
+          ALERTE_DISCORD: ${{ secrets.ALERTE_DISCORD }}
+      - name: Garder la mémoire du bot
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add journal donnees README.md page/veille.json
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "Point du $(date -u +'%d/%m/%Y %H:%M') UTC"
+            git pull --quiet --rebase
+            git push --quiet
+          fi
+      - uses: actions/configure-pages@v6
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: page
+      - id: page
+        uses: actions/deploy-pages@v5
+        continue-on-error: true

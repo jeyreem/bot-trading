@@ -1,0 +1,119 @@
+﻿BOT CRYPTO, EN ARGENT FICTIF
+============================
+
+Il regarde les prix une fois par jour, décide combien garder de bitcoin et
+d'altcoins, et note le résultat sur 1 000 € fictifs. Il ne passe aucun ordre
+réel : il n'est relié à aucun compte et ne te demande aucune clé.
+
+
+LANCER
+
+  Double-clique sur LANCER.bat : il fait son point et ouvre le tableau de
+  bord. Une fois par jour, c'est l'idéal. Si tu sautes des jours, il reprend
+  là où il en est. DEMARRAGE-AUTO.bat le lance tout seul à chaque ouverture
+  de Windows (relance ce fichier pour couper).
+
+
+CE QU'IL FAIT
+
+  Chaque crypto a trois voyants : 50, 100 et 200 jours. Un voyant s'allume
+  quand le prix dépasse nettement sa moyenne sur cette durée (plus de 2 %),
+  et s'éteint quand il passe nettement dessous.
+
+  - La moitié du portefeuille suit le bitcoin : un sixième par voyant allumé.
+  - L'autre moitié est coupée en cinq, une part par altcoin. Chaque altcoin
+    suit ses propres voyants, mais seulement quand les trois du bitcoin sont
+    allumés. Quand le bitcoin va mal, les altcoins tombent souvent plus fort.
+  - Ce qui n'est pas en crypto reste en euros.
+
+  Il va chercher les altcoins tout seul : au premier point de chaque mois,
+  il prend les cinq plus échangés en euros sur Bitvavo. Il écarte ceux qui
+  ont moins de 200 jours, les monnaies calées sur l'euro, le dollar ou l'or,
+  et les copies du bitcoin.
+
+  À côté, deux portefeuilles témoins : « Bitcoin seul » (même règle, sans
+  altcoins) et « Garder ses bitcoins » (sans y toucher).
+
+
+LA VEILLE
+
+  Les prix ne disent pas tout : un piratage ou un retrait de la cote se lit
+  d'abord dans l'actualité. Pour bloquer une crypto, on dépose un fichier
+  dans le dossier veille, nommé AAAA-MM-JJ-SYMBOLE.md (par exemple
+  2027-01-15-SOL.md), avec la raison sur la première ligne. Le bot la vend à
+  son prochain passage et n'en rachète pas pendant 30 jours. Un fichier de
+  veille ne peut jamais faire acheter, et le bitcoin ne peut pas être bloqué.
+  Un agent comme les dots de ChatGPT peut s'en charger : ses consignes sont
+  dans veille/CONSIGNES.md.
+
+
+CE QUE ÇA DONNE SUR LE PASSÉ
+
+  1 000 € placés début 2022, au 24 décembre 2026 :
+
+                             frais 0,25 %      frais 0,80 %
+    le bot, avec altcoins       1 797 €           1 492 €
+    bitcoin seul                2 155 €           1 796 €
+    garder ses bitcoins         1 123 €           1 117 €
+
+  Ce que ces chiffres ne disent pas tout seuls :
+  - Depuis 2022, les altcoins ont coûté plus qu'ils n'ont rapporté. J'ai
+    essayé 108 réglages : ils finissent entre 1 048 € et 2 078 €, la moitié
+    sous 1 594 €. 95 % font moins bien que la même règle sur le bitcoin seul.
+  - En 2017 et en 2021, c'était l'inverse. Et depuis 2016, la pire chute du
+    bot est de 42 %, contre 65 % pour le bitcoin seul.
+  - Il manque des cryptos dans l'historique gratuit que j'ai utilisé, dont
+    Solana. Le vrai résultat aurait pu être meilleur ou moins bon.
+  - Pour juin à décembre 2026, je n'avais pas les volumes : j'ai gardé cinq
+    grosses cryptos (Ether, XRP, Dogecoin, BNB, Cardano).
+  - Les impôts ne sont pas comptés.
+
+  TESTER-LE-PASSE.bat refait le calcul chez toi, en quelques secondes.
+
+
+RÉGLER
+
+  Ouvre reglages.json avec le Bloc-notes.
+  - nombre_altcoins : de 0 à 10. À 10, le résultat depuis 2022 est moins bon.
+  - part_bitcoin_pourcent : la part réservée au bitcoin.
+  - frais_par_ordre_pourcent : mets ceux de ta plateforme. En décembre 2026,
+    au palier de départ, un ordre immédiat coûte 0,25 % chez Bitvavo et
+    0,80 % chez Kraken Pro. C'est le réglage qui change le plus le résultat.
+  - alerte_discord : colle l'adresse d'un webhook (Discord : Paramètres du
+    salon, Intégrations, Webhooks) et le bot t'écrit à chaque ordre fictif.
+  - page_en_ligne : quand le bot tourne sur GitHub, mets ici l'adresse de sa
+    page. LANCER.bat l'ouvrira au lieu de faire tourner un deuxième bot.
+  - Relance TESTER-LE-PASSE.bat après un changement. Méfie-toi du réglage
+    miracle : à force d'essayer, on en trouve toujours un qui a marché
+    par hasard.
+
+
+AVANT D'Y METTRE DU VRAI ARGENT
+
+  - Laisse tourner au moins 3 mois. Ça prouve que le bot marche sans bug,
+    pas qu'il est rentable.
+  - Ne donne à personne, ni à un bot ni à un agent, une clé qui permet de
+    retirer de l'argent.
+  - Prends une plateforme agréée MiCA. Binance ne l'est pas et ferme les
+    comptes de son entité française le 31 décembre 2026.
+  - Chaque revente en euros est imposable (31,4 % du gain en 2026,
+    formulaire 2086) dès que tes ventes de l'année dépassent 305 €. Avec les
+    altcoins, compte une quarantaine de reventes par an à déclarer.
+  - Pas de levier, pas d'emprunt, et seulement une somme que tu peux
+    perdre en entier.
+
+  Je ne suis pas conseiller financier : c'est un outil d'essai,
+  pas une recommandation.
+
+
+SOURCES
+
+  Prix quotidiens : Kraken (bitcoin) et Bitvavo (altcoins).
+  donnees/btc_eur.csv, sous licence CC BY-SA 4.0 : calculé à partir de
+  « Bitcoin Historical Data » de Zielak (Kaggle, CC BY-SA 4.0) et de
+  « Bitstamp BTC/USD minute data », github.com/ff137/bitstamp-btcusd-minute-data
+  (CC BY 4.0), aux taux de la Banque centrale européenne.
+  donnees/altcoins_eur.csv, usage non commercial (CC BY-NC 4.0) : archives
+  gratuites de Coin Metrics, github.com/coinmetrics/data, aux mêmes taux,
+  puis Bitvavo à partir du 24 mai 2026.
+  Police B612 : SIL Open Font License 1.1 (github.com/polarsys/b612).

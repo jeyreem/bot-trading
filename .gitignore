@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.tmp
+tableau-de-bord.html
+page/index.html
+journal/erreurs.txt
+ancienne-version/

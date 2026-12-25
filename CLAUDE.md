@@ -1,0 +1,28 @@
+# Bot crypto (argent fictif)
+
+Projet personnel. Le bot décide une fois par jour et suit trois portefeuilles fictifs.
+Répondre en français, simplement.
+
+## Règles
+- Aucun ordre réel, aucune clé de trading, aucun levier.
+- Jamais de donnée du futur : la décision d'un jour n'utilise que les clôtures connues ce jour-là.
+- Frais et glissement toujours comptés, et toujours comparer à « Bitcoin seul » et à « Garder ses bitcoins ».
+- La veille ne peut que faire vendre un altcoin. Elle ne fait jamais acheter et ne touche pas au bitcoin.
+- Ne pas choisir un réglage parce qu'il a le mieux marché sur le passé. Dire combien de variantes ont été essayées.
+- Les chiffres du passé ne sont pas une promesse : le rappeler quand on en parle.
+- Python seul, sans bibliothèque à installer.
+
+## Où est quoi
+- `bot.py` : les commandes (point du jour, test, démarrage auto, ronde en ligne), les réglages, les alertes.
+- `moteur/donnees.py` : prix Kraken et Bitvavo, choix des altcoins du mois, contrôles.
+- `moteur/strategies.py` : la règle du bot.
+- `moteur/portefeuille.py` : le portefeuille fictif, partagé par le suivi et le test du passé.
+- `moteur/passe.py` : le test du passé. Résultat dans `donnees/test-du-passe.json`.
+- `moteur/tableau.py` et `tableau.html` : le tableau de bord, le README en ligne, `page/veille.json`.
+- `veille/` : une alerte par fichier. Consignes de l'agent dans `veille/CONSIGNES.md`.
+- `journal/` : créé au premier lancement. `etat.json` est la mémoire du bot, ne pas l'effacer.
+- `.github/workflows/bot.yml` : la ronde toutes les heures sur GitHub.
+
+## Après chaque modification
+1. `py -3 tests.py`
+2. `TESTER-LE-PASSE.bat` si une règle ou un réglage a changé.

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot crypto</title>
+<style>
+@font-face { font-family: B612; font-weight: 400; src: url(data:font/woff2;base64,__POLICE_NORMALE__) format("woff2"); }
+@font-face { font-family: B612; font-weight: 700; src: url(data:font/woff2;base64,__POLICE_GRASSE__) format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --fond: #ffffff; --encre: #191919; --gris: #666666; --filet: #dedede; --axe: #9a9a9a;
+  --bot: #257de0; --garder: #f47230; --btc: #00b894;
+  --allume: #1f63b8; --allume-texte: #ffffff; --eteint: #edf0f3; --eteint-bord: #cfd6dd;
+  --listing: #e5f1e5; --info: #191919; --info-texte: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fond: #191919; --encre: #efefef; --gris: #a3a3a3; --filet: #373737; --axe: #757575;
+    --bot: #338ced; --garder: #e76624; --btc: #00a888;
+    --allume: #57a5f5; --allume-texte: #10161d; --eteint: #242628; --eteint-bord: #3d4145;
+    --listing: #1f2b20; --info: #efefef; --info-texte: #191919;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 400 16px/1.55 B612, "Segoe UI", sans-serif; }
+main { max-width: 880px; margin: 0 auto; padding: 24px 20px 56px; }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+h1 { margin: 40px 0 14px; font-size: clamp(31px, 7.2vw, 56px); line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+section { margin-top: 60px; }
+.discret { color: var(--gris); font-size: 14px; }
+
+.entete { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.entete strong { font-size: 17px; }
+.fictif { border: 1.5px solid var(--encre); border-radius: 3px; padding: 2px 9px 3px; font-size: 13px; white-space: nowrap; }
+
+/* Les trois voyants : allumé = cette moyenne vote « bitcoin » */
+.voyants { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 28px 0 18px; }
+.voyant { padding: 14px 16px 16px; border: 1.5px solid var(--eteint-bord); border-radius: 5px; background: var(--eteint); min-width: 0; }
+.voyant b, .voyant span, .voyant small { display: block; }
+.voyant b { font-size: 15px; }
+.voyant span { margin: 10px 0 6px; font-size: clamp(22px, 5.4vw, 38px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.voyant small { font-size: 13px; line-height: 1.4; color: var(--gris); }
+.voyant.oui { background: var(--allume); border-color: var(--allume); color: var(--allume-texte); }
+.voyant.oui small { color: inherit; }
+
+/* Les cryptos de la liste */
+.cryptos { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--filet); }
+.cryptos li { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) minmax(86px, auto); gap: 2px 20px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--filet); }
+.cryptos .prix, .cryptos .avoir { text-align: right; font-variant-numeric: tabular-nums; }
+.cryptos .avoir { font-weight: 700; }
+.cryptos .rien { font-weight: 400; color: var(--gris); }
+.cryptos small { display: block; font-size: 13px; color: var(--gris); font-weight: 400; }
+.mini { display: inline-flex; gap: 4px; }
+.mini i { width: 16px; height: 16px; border-radius: 3px; background: var(--eteint); border: 1.5px solid var(--eteint-bord); }
+.mini i.oui { background: var(--allume); border-color: var(--allume); }
+.alertes { list-style: none; margin: 14px 0 0; padding: 0; }
+.alertes li { padding: 12px 16px; margin-top: 8px; border: 1.5px solid var(--encre); border-radius: 5px; }
+.alertes small { display: block; margin-top: 3px; font-size: 13px; color: var(--gris); }
+
+.lignes { width: 100%; border-collapse: collapse; margin: 18px 0 8px; font-variant-numeric: tabular-nums; }
+.lignes th, .lignes td { padding: 9px 0 9px 12px; text-align: right; border-bottom: 1px solid var(--filet); font-weight: 400; white-space: nowrap; }
+.lignes th:first-child, .lignes td:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.lignes thead th { color: var(--gris); font-size: 13px; }
+.lignes td.fort { font-weight: 700; }
+.nom { display: flex; align-items: baseline; gap: 9px; }
+.nom .trait { flex: none; margin: 0; transform: translateY(-4px); }
+.trait, .carre { display: inline-block; vertical-align: middle; margin-right: 9px; }
+.trait { width: 16px; height: 3px; border-radius: 2px; }
+.carre { width: 11px; height: 11px; border-radius: 2px; }
+
+.legende { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 18px 0 6px; font-size: 14px; }
+.graphe { position: relative; width: 100%; }
+.graphe svg { display: block; width: 100%; overflow: visible; }
+.graphe text { font-size: 12px; fill: var(--gris); font-family: inherit; font-variant-numeric: tabular-nums; }
+.zone { fill: transparent; outline: none; }
+.groupe:hover .fond-zone, .groupe:focus-within .fond-zone { fill: var(--encre); opacity: .06; }
+.fond-zone { fill: transparent; }
+.zone:focus-visible + .cadre { stroke: var(--encre); }
+.cadre { fill: none; stroke: transparent; stroke-width: 1.5; pointer-events: none; }
+
+.bulle { position: absolute; z-index: 2; pointer-events: none; background: var(--info); color: var(--info-texte); border-radius: 4px; padding: 8px 11px; font-size: 13px; line-height: 1.5; white-space: nowrap; }
+.bulle[hidden] { display: none; }
+.bulle .trait { margin-right: 7px; }
+
+details { margin-top: 14px; }
+summary { cursor: pointer; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+summary:focus-visible { outline: 2px solid var(--bot); outline-offset: 3px; }
+.defile { overflow-x: auto; }
+
+/* Le journal : papier listing, une bande verte sur deux */
+.journal { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.journal th { text-align: left; font-weight: 400; color: var(--gris); font-size: 13px; padding: 6px 12px; }
+.journal td { padding: 8px 12px; white-space: nowrap; }
+.journal td.long { white-space: normal; min-width: 170px; }
+.journal .n { text-align: right; }
+.journal tbody tr:nth-child(odd) { background: var(--listing); }
+@media (max-width: 600px) {
+  .cryptos li { grid-template-columns: minmax(0, 1fr) auto minmax(78px, auto); column-gap: 14px; }
+  .cryptos .prix { display: none; }
+  .journal thead { display: none; }
+  .journal tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 12px; }
+  .journal td, .journal td.long { padding: 0; min-width: 0; }
+  .journal td.valeur { order: 1; font-weight: 700; }
+  .journal td.long { order: 2; }
+  .journal td.cours { order: 3; color: var(--gris); }
+  .journal td.cours::before { content: "bitcoin "; }
+}
+footer { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--filet); }
+footer p + p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="entete"><strong>Bot crypto</strong><span class="fictif">Argent fictif</span></div>
+  <h1 id="decision"></h1>
+  <p id="pourquoi"></p>
+  <div class="voyants" id="voyants"></div>
+  <section>
+    <h2>Dans le portefeuille du bot</h2>
+    <p id="liste"></p>
+    <ul class="cryptos" id="cryptos"></ul>
+  </section>
+
+  <section id="veille" hidden>
+    <h2>Alertes de la veille</h2>
+    <p>Une crypto en alerte est vendue et n'est pas rachetée avant la date indiquée.</p>
+    <ul class="alertes" id="alertes"></ul>
+  </section>
+
+  <section>
+    <h2>Les trois portefeuilles</h2>
+    <p id="depart"></p>
+    <table class="lignes"><thead><tr><th></th><th>Valeur</th><th>Gain</th><th>Ordres</th></tr></thead><tbody id="portefeuilles"></tbody></table>
+    <div class="graphe" id="courbe"></div>
+  </section>
+
+  <section id="passe" hidden>
+    <h2>Si le bot avait tourné ces dernières années</h2>
+    <p id="resume"></p>
+    <div class="legende"><span><i class="carre" style="background:var(--bot)"></i>Le bot</span><span><i class="carre" style="background:var(--btc)"></i>Bitcoin seul</span><span><i class="carre" style="background:var(--garder)"></i>Garder ses bitcoins</span></div>
+    <p class="discret">Ce que valaient fin décembre 1&#8239;000&nbsp;€ placés au 1er&nbsp;janvier. Chaque trait vers le haut double la somme.</p>
+    <div class="graphe" id="barres"></div>
+    <details><summary>Voir les chiffres année par année</summary><div class="defile"><table class="lignes" id="annees"></table></div></details>
+    <p id="limites" style="margin-top:22px"></p>
+    <p id="hasard" style="margin-top:12px"></p>
+  </section>
+
+  <section>
+    <h2>Journal</h2>
+    <div class="defile"><table class="journal"><thead><tr><th>Jour</th><th class="n">Bitcoin</th><th>Décision du bot</th><th class="n">Portefeuille</th></tr></thead><tbody id="journal"></tbody></table></div>
+    <p class="discret" style="margin-top:12px">Les 30 derniers points. L'historique complet est dans journal/journal.csv.</p>
+  </section>
+
+  <footer class="discret"><p id="pied"></p><p>Tout est simulé, aucun ordre réel ne part d'ici. Ce n'est pas un conseil en investissement.</p></footer>
+</main>
+
+<script>
+const D = __DONNEES__;
+const NOMS = { bot: "Le bot", btc: "Bitcoin seul", garder: "Garder ses bitcoins" };
+const $ = id => document.getElementById(id);
+const euros = v => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(v)) + " €";
+const pct = (v, d = 0) => {
+  const n = Math.round(v * 100 * 10 ** d) / 10 ** d || 0;
+  return (n > 0 ? "+" : n < 0 ? "−" : "") + new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(Math.abs(n)) + " %";
+};
+const couleur = nom => `var(--${nom})`;
+function el(tag, attrs = {}, ...enfants) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...enfants);
+  return e;
+}
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.append(e);
+  return e;
+}
+
+/* ---- décision du jour ---- */
+$("decision").textContent = D.phrase;
+$("pourquoi").textContent = D.pourquoi;
+for (const v of D.voyants) {
+  $("voyants").append(el("div", { class: "voyant" + (v.oui ? " oui" : "") },
+    el("b", {}, `${v.jours} jours`), el("span", {}, pct(v.ecart)),
+    el("small", {}, v.oui ? `s'éteint sous ${euros(v.bascule)}` : `s'allume au-dessus de ${euros(v.bascule)}`)));
+}
+
+/* ---- les cryptos ---- */
+$("liste").textContent = D.liste;
+for (const c of D.cryptos) {
+  const allumes = c.voyants.filter(v => v.oui).length, mini = el("span", { class: "mini", role: "img", "aria-label": `${allumes} voyants allumés sur ${c.voyants.length}` });
+  for (const v of c.voyants) mini.append(el("i", { class: v.oui ? "oui" : "", title: `${v.jours} jours : ${pct(v.ecart)}` }));
+  const nom = el("div", {}, c.nom, el("small", {}, c.alerte ? "bloqué par la veille" : c.symbole === c.nom ? "" : c.symbole));
+  const prix = el("div", { class: "prix" }, c.cours, el("small", {}, c.jour === null ? "" : `${pct(c.jour, 1)} depuis hier`));
+  const avoir = c.valeur > 0 ? el("div", { class: "avoir" }, euros(c.valeur), el("small", {}, pct(c.part).replace("+", ""))) : el("div", { class: "avoir rien" }, "0 €");
+  $("cryptos").append(el("li", {}, nom, mini, prix, avoir));
+}
+$("cryptos").append(el("li", {}, el("div", {}, "Euros"), el("span"), el("div", { class: "prix" }), el("div", { class: "avoir" }, euros(D.euros), el("small", {}, pct(D.euros / D.portefeuilles.bot.valeur).replace("+", "")))));
+
+/* ---- les alertes ---- */
+$("veille").hidden = !D.alertes.length;
+for (const a of D.alertes) $("alertes").append(el("li", {}, el("strong", {}, a.nom), " : " + a.raison, el("small", {}, `Signalé le ${a.jour}, bloqué jusqu'au ${a.fin}`)));
+
+/* ---- portefeuilles fictifs ---- */
+$("depart").textContent = D.depart;
+for (const [nom, p] of Object.entries(D.portefeuilles)) {
+  $("portefeuilles").append(el("tr", {},
+    el("td", {}, el("div", { class: "nom" }, el("i", { class: "trait", style: `background:${couleur(nom)}` }), NOMS[nom])),
+    el("td", { class: "fort" }, euros(p.valeur)), el("td", {}, pct(p.valeur / D.capital - 1, 1)), el("td", {}, String(p.ordres))));
+}
+
+/* ---- bulle d'information commune aux graphiques ---- */
+function bulle(zone) {
+  const b = el("div", { class: "bulle", hidden: "" });
+  zone.append(b);
+  return {
+    montrer(x, y, titre, lignes) {
+      b.replaceChildren(el("div", {}, titre), ...lignes.map(([nom, texte]) =>
+        el("div", {}, el("i", { class: "trait", style: `background:${couleur(nom)}` }), el("strong", {}, texte), " " + NOMS[nom])));
+      b.hidden = false;
+      b.style.left = Math.max(0, Math.min(x - b.offsetWidth / 2, zone.clientWidth - b.offsetWidth)) + "px";
+      b.style.top = Math.max(0, y - b.offsetHeight - 10) + "px";
+    },
+    cacher() { b.hidden = true; }
+  };
+}
+
+/* ---- courbe des portefeuilles ---- */
+function courbe() {
+  const zone = $("courbe"), H = D.historique, noms = Object.keys(D.portefeuilles);
+  zone.replaceChildren();
+  if (H.length < 2) {
+    zone.append(el("p", { class: "discret", style: "margin-top:14px" }, "La courbe commence demain, au prochain point du bot."));
+    return;
+  }
+  const L = zone.clientWidth, haut = 240, g = 58, d = 10, m = 12, bas = 26;
+  const tous = H.flatMap(h => h.valeurs), min = Math.min(...tous), max = Math.max(...tous);
+  const brut = Math.max(max - min, D.capital * 0.02) / 4, p10 = 10 ** Math.floor(Math.log10(brut));
+  const pas = [1, 2, 5, 10].map(k => k * p10).find(k => k >= brut);
+  const y0 = Math.floor(min / pas) * pas, y1 = Math.max(Math.ceil(max / pas) * pas, y0 + pas);
+  const x = i => g + (L - g - d) * i / (H.length - 1), y = v => m + (haut - m - bas) * (y1 - v) / (y1 - y0);
+  const s = svg("svg", { height: haut, viewBox: `0 0 ${L} ${haut}`, role: "img", "aria-label": "Valeur des trois portefeuilles fictifs jour après jour" }, zone);
+  for (let v = y0; v <= y1 + 1e-6; v += pas) {
+    svg("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: "var(--filet)" }, s);
+    svg("text", { x: g - 8, y: y(v) + 4, "text-anchor": "end" }, s).textContent = euros(v);
+  }
+  svg("text", { x: g, y: haut - 6 }, s).textContent = H[0].jour;
+  svg("text", { x: L - d, y: haut - 6, "text-anchor": "end" }, s).textContent = H[H.length - 1].jour;
+  noms.map((nom, k) => [nom, k]).reverse().forEach(([nom, k]) => {
+    svg("path", { d: H.map((h, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(h.valeurs[k]).toFixed(1)).join(""), fill: "none", stroke: couleur(nom), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, s);
+    svg("circle", { cx: x(H.length - 1), cy: y(H[H.length - 1].valeurs[k]), r: 4, fill: couleur(nom), stroke: "var(--fond)", "stroke-width": 2 }, s);
+  });
+  const fil = svg("line", { y1: m, y2: haut - bas, stroke: "var(--axe)", visibility: "hidden" }, s), info = bulle(zone);
+  const viser = i => {
+    fil.setAttribute("x1", x(i)); fil.setAttribute("x2", x(i)); fil.setAttribute("visibility", "visible");
+    info.montrer(x(i), m + 70, H[i].jour, noms.map((n, k) => [n, euros(H[i].valeurs[k])]));
+  };
+  let ici = H.length - 1;
+  const r = svg("rect", { x: g, y: 0, width: L - g - d, height: haut, class: "zone", tabindex: 0, "aria-label": "Flèches gauche et droite pour lire les valeurs jour par jour" }, s);
+  r.addEventListener("pointermove", e => { ici = Math.max(0, Math.min(H.length - 1, Math.round((e.clientX - s.getBoundingClientRect().left - g) / (L - g - d) * (H.length - 1)))); viser(ici); });
+  r.addEventListener("keydown", e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { ici = Math.max(0, Math.min(H.length - 1, ici + k)); viser(ici); e.preventDefault(); } });
+  const fin = () => { fil.setAttribute("visibility", "hidden"); info.cacher(); };
+  r.addEventListener("pointerleave", fin); r.addEventListener("blur", fin); r.addEventListener("focus", () => viser(ici));
+}
+
+/* ---- résultats du passé, année par année (échelle multiplicative : chaque graduation double) ---- */
+function barres() {
+  const P = D.passe, zone = $("barres"), ans = Object.keys(P.annees.bot), series = ["bot", "btc", "garder"];
+  zone.replaceChildren();
+  const L = zone.clientWidth, haut = 270, g = 62, d = 2, m = 10, bas = 26;
+  const niveau = r => Math.log2(1 + r), tous = series.flatMap(n => ans.map(a => niveau(P.annees[n][a])));
+  const lo = Math.floor(Math.min(...tous, -1)), hi = Math.ceil(Math.max(...tous, 1));
+  const y = n => m + (haut - m - bas) * (hi - n) / (hi - lo), bande = (L - g - d) / ans.length;
+  const ecart = bande > 40 ? 2 : 1, larg = Math.min(18, Math.max(3, (bande * 0.86 - 2 * ecart) / 3));
+  const s = svg("svg", { height: haut, viewBox: `0 0 ${L} ${haut}`, role: "group", "aria-label": "Résultat par année" }, zone);
+  for (let n = lo; n <= hi; n++) {
+    svg("line", { x1: g, x2: L - d, y1: y(n), y2: y(n), stroke: n ? "var(--filet)" : "var(--axe)" }, s);
+    svg("text", { x: g - 8, y: y(n) + 4, "text-anchor": "end" }, s).textContent = euros(1000 * 2 ** n);
+  }
+  const info = bulle(zone);
+  ans.forEach((a, i) => {
+    const cx = g + bande * (i + 0.5), gr = svg("g", { class: "groupe" }, s);
+    svg("rect", { x: cx - bande / 2, y: m, width: bande, height: haut - m - bas, class: "fond-zone" }, gr);
+    series.forEach((nom, k) => {
+      const n = niveau(P.annees[nom][a]), h = Math.abs(y(n) - y(0)), x = cx + (k - 1.5) * larg + (k - 1) * ecart;
+      if (h < 1) { svg("rect", { x, y: y(0) - 1, width: larg, height: 2, fill: couleur(nom) }, gr); return; }
+      const r = Math.min(4, h, larg / 2), b = y(0), t = y(n), v = n > 0 ? 1 : -1;
+      svg("path", { d: `M${x} ${b}V${t + v * r}Q${x} ${t} ${x + r} ${t}H${x + larg - r}Q${x + larg} ${t} ${x + larg} ${t + v * r}V${b}Z`, fill: couleur(nom) }, gr);
+    });
+    svg("text", { x: cx, y: haut - 6, "text-anchor": "middle" }, s).textContent = L < 520 ? "’" + a.slice(2) : a;
+    const lignes = series.map(n => [n, `${euros(1000 * (1 + P.annees[n][a]))} (${pct(P.annees[n][a])})`]);
+    const zoneA = svg("rect", { x: cx - bande / 2, y: m, width: bande, height: haut - m - bas, class: "zone", tabindex: 0, role: "img", "aria-label": `${a} : ` + lignes.map(([n, t]) => `${NOMS[n]} ${t}`).join(", ") }, gr);
+    svg("rect", { x: cx - bande / 2 + 1, y: m, width: bande - 2, height: haut - m - bas, class: "cadre" }, gr);
+    const montrer = () => info.montrer(cx, y(Math.max(0, ...series.map(n => niveau(P.annees[n][a])))) , a, lignes);
+    for (const ev of ["pointerenter", "pointerdown", "focus"]) zoneA.addEventListener(ev, montrer);
+    for (const ev of ["pointerleave", "blur"]) zoneA.addEventListener(ev, () => info.cacher());
+  });
+}
+if (D.passe) {
+  $("passe").hidden = false;
+  $("resume").textContent = D.passe.resume;
+  $("limites").textContent = D.passe.limites;
+  $("hasard").textContent = D.passe.hasard;
+  const t = $("annees"), noms = ["bot", "btc", "garder"];
+  t.append(el("thead", {}, el("tr", {}, el("th", {}, "Année"), ...["Le bot", "Bitcoin seul", "Garder"].map(n => el("th", {}, n)))));
+  t.append(el("tbody", {}, ...Object.keys(D.passe.annees.bot).map(a => el("tr", {}, el("td", {}, a), ...noms.map(n => el("td", {}, pct(D.passe.annees[n][a])))))));
+}
+
+/* ---- journal ---- */
+for (const l of D.journal) $("journal").append(el("tr", {}, el("td", {}, l.jour), el("td", { class: "n cours" }, euros(l.prix)), el("td", { class: "long" }, l.decision), el("td", { class: "n valeur" }, euros(l.valeur))));
+$("pied").textContent = D.pied;
+
+/* on (re)dessine quand la largeur de la page change */
+let largeur = 0;
+new ResizeObserver(([m]) => {
+  const l = Math.round(m.contentRect.width);
+  if (l < 120 || l === largeur) return;
+  largeur = l;
+  courbe();
+  if (D.passe) barres();
+}).observe(document.querySelector("main"));
+</script>
+</body>
+</html>
