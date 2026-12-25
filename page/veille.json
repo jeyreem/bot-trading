@@ -1,0 +1,29 @@
+{
+ "decision": "Le bot reste en euros.",
+ "date_de_la_decision": "2026-12-25",
+ "a_surveiller": [
+  {
+   "symbole": "ETH",
+   "nom": "Ether"
+  },
+  {
+   "symbole": "SOL",
+   "nom": "Solana"
+  },
+  {
+   "symbole": "XRP",
+   "nom": "XRP"
+  },
+  {
+   "symbole": "HYPE",
+   "nom": "Hyperliquid"
+  },
+  {
+   "symbole": "ADA",
+   "nom": "Cardano"
+  }
+ ],
+ "detenues": [],
+ "alertes_en_cours": {},
+ "consignes": "veille/CONSIGNES.md"
+}

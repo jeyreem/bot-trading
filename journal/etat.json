@@ -1,0 +1,220 @@
+{
+ "version": 2,
+ "debut": "2026-12-25",
+ "capital": 1000.0,
+ "dernier_jour": 20811,
+ "bloquees": [],
+ "portefeuilles": {
+  "bot": {
+   "euros": 1000.0,
+   "avoirs": {},
+   "parts": {},
+   "frais": 0.0,
+   "ordres": 0
+  },
+  "btc": {
+   "euros": 1000.0,
+   "avoirs": {},
+   "parts": {},
+   "frais": 0.0,
+   "ordres": 0
+  },
+  "garder": {
+   "euros": 0.0,
+   "avoirs": {
+    "BTC": 0.021478028661392493
+   },
+   "parts": {
+    "BTC": 1.0
+   },
+   "frais": 2.998500749625123,
+   "ordres": 1
+  }
+ },
+ "historique": [
+  {
+   "date": "2026-12-25",
+   "decision": "Rien à faire, tout en euros",
+   "prix": 46419.6,
+   "valeurs": [
+    1000.0,
+    1000.0,
+    997.0014992503749
+   ]
+  }
+ ],
+ "liste": {
+  "mois": "2026-12",
+  "nombre": 5,
+  "altcoins": [
+   "ETH",
+   "SOL",
+   "XRP",
+   "HYPE",
+   "ADA"
+  ]
+ },
+ "derniers_prix": {
+  "ETH": [
+   20812,
+   1479.63
+  ],
+  "SOL": [
+   20812,
+   57.128
+  ],
+  "XRP": [
+   20812,
+   0.762921
+  ],
+  "HYPE": [
+   20812,
+   65.277
+  ],
+  "ADA": [
+   20812,
+   0.12111
+  ]
+ },
+ "fiches": {
+  "BTC": {
+   "part": 0.0,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": false,
+     "ecart": -0.12136899367758447,
+     "bascule": 53068.5071049408
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.2649939236212566,
+     "bascule": 63768.64400889069
+    },
+    {
+     "jours": 200,
+     "oui": false,
+     "ecart": -0.24087499441749427,
+     "bascule": 61804.808533520954
+    }
+   ]
+  },
+  "ETH": {
+   "part": 0.0,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": false,
+     "ecart": -0.04962799098982573,
+     "bascule": 1557.2655287872603
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.22364930157326435,
+     "bascule": 1915.2217862194382
+    },
+    {
+     "jours": 200,
+     "oui": false,
+     "ecart": -0.18894864295548575,
+     "bascule": 1837.0436315207562
+    }
+   ]
+  },
+  "SOL": {
+   "part": 0.0,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": false,
+     "ecart": -0.08683696152077269,
+     "bascule": 63.54664556962026
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.280445179481004,
+     "bascule": 81.00887815720347
+    },
+    {
+     "jours": 200,
+     "oui": false,
+     "ecart": -0.2387229268569333,
+     "bascule": 76.71247864106947
+    }
+   ]
+  },
+  "XRP": {
+   "part": 0.0,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": false,
+     "ecart": -0.0770680160387659,
+     "bascule": 0.8334902302980809
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.2603465546090542,
+     "bascule": 1.0452686914528186
+    },
+    {
+     "jours": 200,
+     "oui": false,
+     "ecart": -0.2574973369106629,
+     "bascule": 1.0422887480148761
+    }
+   ]
+  },
+  "HYPE": {
+   "part": 0.6666666666666666,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": true,
+     "ecart": 0.08780682399405437,
+     "bascule": 59.02370869033047
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.03713233694302476,
+     "bascule": 69.63171489189735
+    },
+    {
+     "jours": 200,
+     "oui": true,
+     "ecart": 0.04003735512603934,
+     "bascule": 61.95663209727665
+    }
+   ]
+  },
+  "ADA": {
+   "part": 0.0,
+   "voyants": [
+    {
+     "jours": 50,
+     "oui": false,
+     "ecart": -0.07119451439667468,
+     "bascule": 0.13391841976316865
+    },
+    {
+     "jours": 100,
+     "oui": false,
+     "ecart": -0.26675373404687863,
+     "bascule": 0.1703296948878561
+    },
+    {
+     "jours": 200,
+     "oui": false,
+     "ecart": -0.24470297458729284,
+     "bascule": 0.16545386269976883
+    }
+   ]
+  }
+ },
+ "phrase": "Le bot reste en euros."
+}
