@@ -10,6 +10,7 @@
 | 25/12/2026 | Trades éclair, de 1 min à 1 jour | 1 règle, 6 durées | bon sens 48 à 49 fois sur 100, avant frais | Pas un moyen de gagner |
 | 25/12/2026 | Idée du dot : même exposition, altcoins remplacés par du bitcoin (prix Kraken) | 1 | 2 014 €, chute −24 % ; bot actuel 1 823 €, −35 % ; bitcoin seul 2 217 €, −30 % | Critère du dot rempli |
 | 26/12/2026 | Idée du dot : bitcoin seul dosé par la volatilité sur 60 jours (prix Kraken) | 1 | 2 333 €, chute −34 % ; avec 1 jour de retard : 1 772 € | Abandonné : chute trop forte |
+| 26/12/2026 | Contrôle du critère de l'essai en cours, rejoué depuis chaque jour de 2016 à 2026 (prix Kraken) | 0 | critère rempli 41 % du temps sur 2016-2021, 82 % sur 2022-2026 ; en partant de 0 voyant, verdict en plus de 5 mois une fois sur deux | Un succès prouvera peu. Protocole inchangé |
 
 Repère : garder ses bitcoins donne 1 123 €. Les lignes marquées « prix Kraken » utilisent les prix mis à jour le 25/12/2026.
 
