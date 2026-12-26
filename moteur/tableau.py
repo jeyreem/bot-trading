@@ -6,7 +6,7 @@ import os
 from datetime import date
 from pathlib import Path
 
-from . import donnees
+from . import donnees, figures
 from .passe import pire_chute
 
 ICI = Path(__file__).resolve().parent
@@ -211,6 +211,25 @@ def ecrire_direct(destination, reglages, altcoins):
             "cryptos": [[s, nom_de(s)] for s in ["BTC", *altcoins][:9]]}
     destination.write_text(_modele("direct.html", REGLAGES=json.dumps(page, ensure_ascii=False),
                                    JOURNEES=(ICI.parent / "donnees" / "journees.json").read_text(encoding="utf-8")), encoding="utf-8")
+
+
+def ecrire_lecture(destination, altcoins, etat, passe):
+    """La page qui lit les graphiques. Elle prend les prix en direct ; on lui laisse les bougies d'un jour pour le cas où ils ne répondent pas."""
+    cryptos, bougies = ["BTC", *altcoins][:9], {}
+    for s in cryptos:
+        try:
+            b = donnees.chandelles(s)
+        except Exception:                       # la page s'en passera : elle ira les chercher en direct
+            continue
+        if b:
+            bougies[s] = [b[0][0], [[float(f"{v:.7g}") for v in x[1:]] for x in b]]
+    voyants = {n: [sum(x["oui"] for x in f["voyants"]), len(f["voyants"])] for n, f in etat.get("fiches", {}).items() if n in cryptos and f.get("voyants")}
+    depuis_2022 = passe["periodes"]["2022-01-01"] if passe else {}
+    page = {"cryptos": [[s, nom_de(s)] for s in cryptos], "bot": voyants, "bougies": bougies,
+            "passe": {n: round(depuis_2022[n]["arrivee"]) for n in ("bot", "garder") if n in depuis_2022}}
+    destination.write_text(_modele("lecture.html", REGLAGES=json.dumps(page, ensure_ascii=False),
+                                   FIGURES=json.dumps([[c, *f] for c, f in figures.FIGURES.items()], ensure_ascii=False),
+                                   BILAN=(ICI.parent / "donnees" / "bilan-figures.json").read_text(encoding="utf-8")), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- en ligne : pour l'agent de veille et pour GitHub

@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lire le graphique</title>
+<style>
+@font-face { font-family: B612; font-weight: 400; src: url(data:font/woff2;base64,__POLICE_NORMALE__) format("woff2"); }
+@font-face { font-family: B612; font-weight: 700; src: url(data:font/woff2;base64,__POLICE_GRASSE__) format("woff2"); }
+
+/* Mêmes couleurs que le direct : un poste de pilotage la nuit */
+:root {
+  color-scheme: dark;
+  --panneau: #33424e; --ecran: #070b0f; --bord: #1c2730; --encre: #f3f6f8; --grave: #c3ced6; --filet: #4d5f6c;
+  --haut: #3ddc6b; --bas: #ff6a5b; --cyan: #64d8f0; --ambre: #ffb735; --magenta: #ff8be0;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--panneau); color: var(--encre); font: 400 16px/1.5 B612, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; overflow-x: clip; }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 14px 56px; }
+p { margin: 0; text-wrap: pretty; }
+h1 { margin: 0; font-size: 22px; line-height: 1.1; letter-spacing: -.02em; }
+h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.25; letter-spacing: -.01em; }
+.grave { color: var(--grave); font-size: 14px; line-height: 1.45; }
+a { color: var(--cyan); }
+button, .touche span { font: inherit; min-height: 44px; display: grid; place-items: center; padding: 0 14px; border: 1.5px solid var(--bord); border-radius: 5px; background: #111a21; color: var(--encre); cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, .touche input:focus-visible + span, summary:focus-visible, input[type=range]:focus-visible { outline: 2.5px solid var(--cyan); outline-offset: 2px; }
+fieldset { border: 0; margin: 0; padding: 0; }
+
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.fictif { border: 1.5px solid var(--encre); border-radius: 3px; padding: 1px 6px 2px; font-size: 13px; white-space: nowrap; }
+.entete nav { margin-left: auto; font-size: 14px; display: flex; gap: 14px; }
+.entete nav a { padding: 8px 0; }
+
+.touche { position: relative; display: block; flex: 1; }
+.touche input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.touche input:checked + span { background: var(--cyan); border-color: var(--cyan); color: #06141a; font-weight: 700; }
+.touche input:disabled + span { opacity: .4; cursor: default; }
+.durees { display: flex; gap: 5px; margin: 8px 0; }
+.durees .touche span { padding: 0 2px; font-size: 14px; white-space: nowrap; min-height: 40px; }
+.cryptos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 12px; }
+.cryptos .touche span { grid-auto-flow: column; justify-content: center; gap: 8px; font-size: 14px; padding: 0 4px; white-space: nowrap; }
+.fl { width: 0; height: 0; border: 5px solid transparent; flex: none; display: inline-block; }
+.fl.haut { border-bottom: 9px solid var(--haut); border-top: 0; }
+.fl.bas { border-top: 9px solid var(--bas); border-bottom: 0; }
+.fl.nul { width: 10px; height: 3px; border: 0; background: #7d909d; }
+.touche input:checked + span .fl.haut { border-bottom-color: #0b5a26; }
+.touche input:checked + span .fl.bas { border-top-color: #9c1f12; }
+.touche input:checked + span .fl.nul { background: #33505c; }
+
+.poste { display: grid; gap: 10px; }
+.ecran { background: var(--ecran); border: 3px solid var(--bord); border-radius: 9px; overflow: hidden; }
+.cours { position: relative; height: 330px; }
+.cours canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.cours .titre { position: absolute; left: 12px; top: 8px; right: 12px; font-size: 14px; color: var(--grave); pointer-events: none; }
+.cours .titre b { color: var(--encre); font-size: 17px; }
+.legende { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font-size: 13px; color: var(--grave); }
+.legende span::before { content: ""; display: inline-block; width: 18px; border-top: 2.5px solid var(--c); vertical-align: middle; margin-right: 6px; }
+.legende .tirets::before { border-top-style: dashed; }
+
+.temps { display: grid; grid-template-columns: 48px 1fr 48px; gap: 10px; align-items: center; margin-top: 10px; }
+.temps button { padding: 0; }
+.temps svg { width: 18px; height: 18px; fill: currentColor; }
+.temps label { display: grid; gap: 2px; font-size: 14px; color: var(--grave); }
+.temps label b { color: var(--encre); font-weight: 700; }
+input[type=range] { appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #111a21; }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #111a21; }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: var(--cyan); border: 3px solid var(--panneau); }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--cyan); border: 3px solid var(--panneau); }
+
+.signal { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.annonce { display: flex; align-items: center; gap: 14px; }
+.annonce svg { flex: none; width: 58px; height: 58px; fill: currentColor; }
+.qui { color: var(--grave); font-size: 15px; line-height: 1.3; }
+.sens { font-size: clamp(36px, 10.5vw, 48px); line-height: 1.05; font-weight: 700; letter-spacing: -.035em; }
+.signal[data-etat=haut] .annonce { color: var(--haut); }
+.signal[data-etat=bas] .annonce { color: var(--bas); }
+.signal[data-etat=nul] .annonce { color: var(--encre); }
+.juste { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px; align-items: center; font-size: 15px; }
+.juste i { height: 12px; border-radius: 0 4px 4px 0; background: #7d909d; justify-self: start; width: calc(var(--v) * 1%); }
+.juste .lui { background: var(--ambre); }
+.juste b { text-align: right; }
+dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
+dt, dd { margin: 0; padding: 7px 0; border-top: 1px solid #26323b; }
+dd { text-align: right; font-weight: 700; padding-left: 12px; white-space: nowrap; }
+dd small { font-weight: 400; font-size: 14px; color: var(--grave); }
+
+.vu { margin-top: 28px; }
+.vu ul, .passe ol { list-style: none; margin: 0; padding: 0; }
+.vu li { display: grid; grid-template-columns: 26px 1fr; gap: 0 10px; padding: 11px 0; border-top: 1px solid var(--filet); }
+.vu li > .fl { margin: 8px auto 0; }
+.num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #07120b; background: var(--haut); margin-top: 1px; }
+.num.bas { background: var(--bas); }
+.num.forme { background: transparent; color: var(--ambre); border: 2px dashed var(--ambre); }
+.vu li p + p { margin-top: 2px; }
+
+.passe { margin-top: 34px; }
+.passe button { width: 100%; min-height: 46px; display: grid; grid-template-columns: 14px 1fr auto 26px; gap: 0 10px; place-items: center start; text-align: left; padding: 6px 2px; background: none; border: 0; border-top: 1px solid var(--filet); border-radius: 0; font-size: 15px; }
+.passe button b { font-weight: 700; }
+.passe .res { justify-self: end; }
+.passe svg { width: 20px; height: 20px; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+.gains { margin-top: 40px; max-width: 780px; }
+.barres { position: relative; margin: 34px 0 12px; }
+.barres > div { position: relative; padding: 4px 0 8px; }
+.barres span { position: relative; z-index: 1; display: table; padding-right: 7px; background: var(--panneau); font-size: 15px; line-height: 1.3; }
+.barres i { display: block; height: 18px; min-width: 2px; border-radius: 0 4px 4px 0; background: #8ea3b0; margin-top: 3px; }
+.barres .bot i { background: var(--cyan); }
+.barres .affiche i { background: var(--ambre); }
+.barres b { position: absolute; z-index: 1; right: 0; top: 4px; padding-left: 7px; background: var(--panneau); font-size: 15px; line-height: 1.3; }
+.barres .seuil { position: absolute; inset: -6px 0 0; padding: 0; pointer-events: none; }
+.barres .seuil::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 2px dashed #dbe4ea; opacity: .65; }
+.barres .seuil em { position: absolute; bottom: 100%; left: var(--x); transform: translateX(-50%); font-style: normal; font-size: 14px; color: var(--grave); white-space: nowrap; }
+.gains p + p { margin-top: 10px; }
+
+.guide { margin-top: 40px; max-width: 780px; }
+.guide > p { margin-bottom: 10px; }
+.guide h3 { margin: 24px 0 0; font-size: 17px; display: grid; grid-template-columns: 1fr 46px 54px; align-items: end; gap: 0 6px; padding-bottom: 6px; }
+.guide h3 small { font-weight: 400; font-size: 13px; color: var(--grave); text-align: right; }
+details { border-top: 1px solid var(--filet); }
+summary { list-style: none; cursor: pointer; min-height: 46px; display: grid; grid-template-columns: 14px 1fr 46px 54px; gap: 0 6px; align-items: center; padding: 5px 0; line-height: 1.3; }
+summary::-webkit-details-marker { display: none; }
+summary .fl { margin: 0; }
+summary span { padding-left: 4px; text-decoration: underline; text-decoration-color: #7d909d; text-underline-offset: 3px; }
+summary b, summary em { text-align: right; font-style: normal; }
+summary em { color: var(--grave); }
+.cas { padding: 2px 0 16px; }
+.cas canvas { display: block; width: 100%; height: 170px; margin: 10px 0 8px; background: var(--ecran); border: 2px solid var(--bord); border-radius: 7px; }
+
+footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--filet); max-width: 780px; }
+footer p + p { margin-top: 8px; }
+
+@media (min-width: 900px) {
+  main { padding: 20px 24px 64px; }
+  h1 { font-size: 30px; }
+  .cryptos { grid-template-columns: repeat(6, 1fr); }
+  .durees { max-width: 460px; }
+  .poste { grid-template-columns: minmax(0, 1.8fr) minmax(330px, 1fr); }
+  .poste > div { display: flex; flex-direction: column; }
+  .cours { flex: 1; height: auto; min-height: 470px; }
+  .signal { padding: 20px; }
+  .deux { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
+  .passe { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="entete">
+    <h1>Lire le graphique</h1><span class="fictif">Argent fictif</span>
+    <nav id="liens" hidden><a href="./">Le bot</a><a href="direct.html">Le direct</a></nav>
+  </header>
+  <fieldset class="cryptos" id="cryptos" aria-label="Crypto"></fieldset>
+  <fieldset class="durees" id="durees" aria-label="Durée d'une bougie"></fieldset>
+  <p class="grave" id="statut" role="status">Connexion aux prix…</p>
+
+  <div class="poste" style="margin-top:8px">
+    <div>
+      <section class="ecran cours" id="ecran" aria-label="Le graphique"><canvas id="cours"></canvas><p class="titre" id="titre"></p></section>
+      <p class="legende"><span style="--c:var(--cyan)">moyenne 50</span><span style="--c:var(--magenta)">moyenne 200</span><span style="--c:var(--encre)">figure confirmée</span><span class="tirets" style="--c:var(--ambre)">en formation</span></p>
+      <div class="temps">
+        <button type="button" id="avant" aria-label="Signal précédent"><svg viewBox="0 0 18 18"><path d="M12.5 2v14L3 9z"/></svg></button>
+        <label><span id="quand"></span><input type="range" id="temps" aria-label="Remonter dans le temps"></label>
+        <button type="button" id="apres" aria-label="Signal suivant"><svg viewBox="0 0 18 18"><path d="M5.5 2v14L15 9z"/></svg></button>
+      </div>
+    </div>
+    <section class="ecran signal" id="signal" data-etat="nul" aria-label="Le signal">
+      <div class="annonce">
+        <svg viewBox="0 0 58 58" aria-hidden="true"><path id="fleche" d=""/></svg>
+        <div><p class="qui" id="qui">Le manuel dit</p><p class="sens" id="sens">…</p></div>
+      </div>
+      <p id="sous"></p>
+      <div>
+        <div class="juste" id="juste"></div>
+        <p class="grave" id="juste-note" style="margin-top:6px"></p>
+      </div>
+      <div id="plan"></div>
+      <p class="grave" id="lebot"></p>
+    </section>
+  </div>
+
+  <div class="deux">
+    <section class="vu"><h2 id="vu-titre">Ce que je vois</h2><ul id="vu"></ul></section>
+    <section class="passe"><h2>Les derniers signaux</h2><p class="grave" id="passe-bilan" style="margin-bottom:8px"></p><ol id="passe"></ol></section>
+  </div>
+
+  <section class="gains">
+    <h2>Suivre le manuel coûte cher</h2>
+    <p>1 000 € placés début 2022, au 24 décembre 2026, frais compris. Les figures sont jouées sur le bitcoin.</p>
+    <div class="barres" id="barres"></div>
+    <p>Plus les bougies sont courtes, plus il y a de signaux, et plus les frais mangent tout. C'est pour ça que ton bot garde sa règle lente et n'écoute pas ces figures.</p>
+  </section>
+
+  <section class="guide">
+    <h2>Les 63 figures, une par une</h2>
+    <p>J'ai cherché chaque figure dans 14 ans de bitcoin. « Juste » compte les fois, sur 100, où le prix est parti du bon côté dans les 10 bougies suivantes. « Hasard » donne le même calcul en partant de n'importe quelle bougie. Touche un nom pour voir le dernier cas.</p>
+    <p class="grave" id="guide-note"></p>
+    <div id="guide"></div>
+  </section>
+
+  <footer class="grave">
+    <p>Cette page repère des figures et compte ce qu'elles ont donné. Ce n'est pas un conseil d'achat ou de vente, et je ne suis pas conseiller financier. Rien n'est acheté ni vendu ici.</p>
+    <p>Une figure n'est annoncée qu'à la fin de la bougie qui la confirme, et elle ne change plus ensuite. Les fiabilités viennent du bitcoin de 2013 à 2026 (Bitstamp). Les chiffres du passé ne promettent rien.</p>
+    <p>Pas de vagues d'Elliott : deux personnes n'y voient jamais la même chose. Pas de gaps non plus : le marché des cryptos ne ferme jamais, il n'y a donc pas de trou entre deux bougies.</p>
+  </footer>
+</main>
+
+<script type="application/json" id="reglages">__REGLAGES__</script>
+<script type="application/json" id="figures">__FIGURES__</script>
+<script type="application/json" id="bilan">__BILAN__</script>
+<script>
+// <lecteur>  Les mêmes règles que moteur/figures.py, au chiffre près : tests.py compare les deux.
+const LECTEUR = SENS => {
+const VOISINS = 4, DEMI_TOURS = [1.2, 2.5], EGAL = .25;
+const maxi = (a, i, j) => { let m = -Infinity; for (let k = i; k < j; k++) if (a[k] > m) m = a[k]; return m; };
+const mini = (a, i, j) => { let m = Infinity; for (let k = i; k < j; k++) if (a[k] < m) m = a[k]; return m; };
+const somme = (a, i, j) => { let s = 0; for (let k = i; k < j; k++) s += a[k]; return s; };
+
+const mobile = (x, n) => x.map((_, i) => i >= n - 1 ? somme(x, i - n + 1, i + 1) / n : null);
+const expo = (x, n) => { let m = x[0]; return x.map(v => m += (v - m) * 2 / (n + 1)); };
+function rsi(c, n = 14) {
+  let h = 0, b = 0;
+  return c.map((v, i) => {
+    if (!i) return 50;
+    const d = v - c[i - 1], k = 1 / Math.min(i, n);
+    h += (Math.max(d, 0) - h) * k; b += (Math.max(-d, 0) - b) * k;
+    return h + b ? 100 * h / (h + b) : 50;
+  });
+}
+const bandes = (c, n = 20) => c.map((_, i) => {
+  if (i < n - 1) return null;
+  const m = somme(c, i - n + 1, i + 1) / n;
+  let v = 0; for (let k = i - n + 1; k <= i; k++) v += (c[k] - m) ** 2;
+  const e = 2 * Math.sqrt(v / n);
+  return [m + e, m - e, 2 * e / m];
+});
+
+function graphique(b) {
+  const g = { J: [], O: [], H: [], B: [], C: [] };
+  for (const x of b) { g.J.push(x[0]); g.O.push(x[1]); g.H.push(x[2]); g.B.push(x[3]); g.C.push(x[4]); }
+  const { H, B, C } = g, n = C.length;
+  g.HN = B.map(v => -v); g.BN = H.map(v => -v);
+  g.A = mobile(C.map((_, i) => i ? Math.max(H[i], C[i - 1]) - Math.min(B[i], C[i - 1]) : H[0] - B[0]), 14).map(v => v || 0);
+  g.corps = C.map((c, i) => Math.abs(c - g.O[i]));
+  g.moyen = [0, ...mobile(g.corps, 14).map(v => v || 0)].slice(0, n);
+  g.S10 = mobile(C, 10); g.S50 = mobile(C, 50); g.S200 = mobile(C, 200);
+  g.R = rsi(C);
+  const e26 = expo(C, 26); g.M = expo(C, 12).map((v, i) => v - e26[i]); g.MS = expo(g.M, 9);
+  g.bandes = bandes(C);
+  g.tendance = i => i < 15 || g.S10[i - 5] === null ? 0 : C[i] > g.S10[i] && g.S10[i] > g.S10[i - 5] ? 1 : C[i] < g.S10[i] && g.S10[i] < g.S10[i - 5] ? -1 : 0;
+  g.pivots = [];
+  for (let k = VOISINS, i = k; i < n - k; i++) {
+    if (H[i] > maxi(H, i - k, i) && H[i] >= maxi(H, i + 1, i + k + 1)) g.pivots.push([i + k, i, H[i], 1]);
+    if (B[i] < mini(B, i - k, i) && B[i] <= mini(B, i + 1, i + k + 1)) g.pivots.push([i + k, i, B[i], -1]);
+  }
+  g.tours = DEMI_TOURS.map(d => tours(g, d));
+  return g;
+}
+
+function tours(g, demi) {
+  const { H, B, C, A } = g, sortie = [];
+  let haut = 14, bas = 14, sens = 0;
+  for (let i = 14; i < C.length; i++) {
+    if (H[i] > H[haut]) haut = i;
+    if (B[i] < B[bas]) bas = i;
+    const seuil = demi * A[i];
+    if (!seuil) continue;
+    if (sens >= 0 && H[haut] - C[i] >= seuil && haut < i) {
+      sortie.push([i, haut, H[haut], 1]); sens = -1;
+      bas = haut + 1; for (let k = haut + 1; k <= i; k++) if (B[k] < B[bas]) bas = k;
+      haut = i;
+    } else if (sens <= 0 && C[i] - B[bas] >= seuil && bas < i) {
+      sortie.push([i, bas, B[bas], -1]); sens = 1;
+      haut = bas + 1; for (let k = bas + 1; k <= i; k++) if (H[k] > H[haut]) haut = k;
+      bas = i;
+    } else if (sens > 0) bas = i;
+    else if (sens < 0) haut = i;
+  }
+  return sortie;
+}
+
+// ---------------- les bougies japonaises
+function bougiesDuJour(g, i) {
+  if (i < 20 || !g.A[i - 1]) return [];
+  const { O, H, B, C, corps } = g, moyen = g.moyen[i], etendue = H[i] - B[i], a = g.A[i - 1], t = [];
+  if (etendue <= 0) return [];
+  const haute = H[i] - Math.max(O[i], C[i]), basse = Math.min(O[i], C[i]) - B[i];
+  const verte = k => C[k] > O[k], rouge = k => C[k] < O[k];
+  const p = i - 1, d = i - 2, avant = g.tendance(i - 1), jeu = .002 * C[i];
+  if (etendue >= .7 * a && corps[i] > .08 * etendue) {
+    if (basse >= 2 * corps[i] && haute <= .25 * etendue && avant) t.push(avant < 0 ? "marteau" : "pendu");
+    if (haute >= 2 * corps[i] && basse <= .25 * etendue && avant) t.push(avant < 0 ? "marteau-inverse" : "etoile-filante");
+  }
+  if (etendue >= .7 * a && corps[i] <= .08 * etendue && avant) t.push(avant < 0 ? "doji-bas" : "doji-haut");
+  if (corps[i] >= .92 * etendue && corps[i] >= 1.5 * moyen) t.push(verte(i) ? "marubozu-haussier" : "marubozu-baissier");
+  if (corps[i] >= .8 * moyen && corps[i] > corps[p] && corps[p] > 0) {
+    if (avant < 0 && rouge(p) && verte(i) && O[i] <= C[p] + jeu && C[i] >= O[p]) t.push("avalement-haussier");
+    if (avant > 0 && verte(p) && rouge(i) && O[i] >= C[p] - jeu && C[i] <= O[p]) t.push("avalement-baissier");
+  }
+  if (corps[p] >= 1.2 * moyen) {
+    const milieu = (O[p] + C[p]) / 2;
+    if (avant < 0 && rouge(p) && verte(i) && O[i] <= C[p] + jeu && milieu < C[i] && C[i] < O[p]) t.push("penetrante");
+    if (avant > 0 && verte(p) && rouge(i) && O[i] >= C[p] - jeu && O[p] < C[i] && C[i] < milieu) t.push("nuage-noir");
+    if (corps[i] <= .5 * corps[p] && Math.max(O[i], C[i]) <= Math.max(O[p], C[p]) + jeu && Math.min(O[i], C[i]) >= Math.min(O[p], C[p]) - jeu) {
+      if (avant < 0 && rouge(p) && C[i] >= O[i]) t.push("harami-haussier");
+      if (avant > 0 && verte(p) && C[i] <= O[i]) t.push("harami-baissier");
+    }
+  }
+  if (Math.abs(B[i] - B[p]) <= .05 * a && avant < 0 && rouge(p) && verte(i)) t.push("pince-basse");
+  if (Math.abs(H[i] - H[p]) <= .05 * a && avant > 0 && verte(p) && rouge(i)) t.push("pince-haute");
+  const tot = g.tendance(d);
+  if (corps[d] >= moyen && corps[i] >= moyen && corps[p] <= .4 * corps[d]) {
+    const milieu = (O[d] + C[d]) / 2;
+    if (tot < 0 && rouge(d) && verte(i) && C[i] > milieu) t.push("etoile-matin");
+    if (tot > 0 && verte(d) && rouge(i) && C[i] < milieu) t.push("etoile-soir");
+  }
+  if (corps[d] >= 1.2 * moyen && corps[p] <= .5 * corps[d]) {
+    if (tot < 0 && rouge(d) && C[p] >= O[p] && Math.max(O[p], C[p]) <= O[d] && verte(i) && C[i] > O[d]) t.push("trois-interieur-haut");
+    if (tot > 0 && verte(d) && C[p] <= O[p] && Math.min(O[p], C[p]) >= O[d] && rouge(i) && C[i] < O[d]) t.push("trois-interieur-bas");
+  }
+  if (Math.min(corps[d], corps[p], corps[i]) >= .7 * moyen) {
+    const trio = [d, p, i];
+    if (trio.every(k => verte(k) && H[k] - C[k] <= .3 * (H[k] - B[k])) && C[d] < C[p] && C[p] < C[i]) t.push("soldats-blancs");
+    if (trio.every(k => rouge(k) && C[k] - B[k] <= .3 * (H[k] - B[k])) && C[d] > C[p] && C[p] > C[i]) t.push("corbeaux-noirs");
+  }
+  const m = i - 4;
+  if (corps[m] >= 1.2 * moyen && corps[i] >= moyen && maxi(corps, m + 1, i) <= .5 * corps[m] && maxi(H, m + 1, i) <= H[m] + .1 * a && mini(B, m + 1, i) >= B[m] - .1 * a) {
+    if (verte(m) && verte(i) && C[i] > C[m] && C[p] < C[m] && g.tendance(m) > 0) t.push("methode-montante");
+    if (rouge(m) && rouge(i) && C[i] < C[m] && C[p] > C[m] && g.tendance(m) < 0) t.push("methode-descendante");
+  }
+  return t.map(cle => ({ cle, points: [[i, SENS[cle] < 0 ? H[i] : B[i]]] }));
+}
+
+// ---------------- les dessins : sommets et creux reliés
+function droite(pts) {
+  const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+  const d = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0), pente = d ? pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / d : 0;
+  return [pente, my - pente * mx, Math.max(...pts.map(([x, y]) => Math.abs(y - (my + pente * (x - mx)))))];
+}
+
+function retournements(g, i, alt) {
+  const sortie = [];
+  for (const s of [1, -1]) {
+    const serie = alt.length && alt[alt.length - 1][2] === s ? alt : alt.slice(0, -1);
+    if (serie.length < 3) continue;
+    const der = serie[serie.length - 1][0], a = g.A[der], autre = s > 0 ? g.B : g.BN;
+    if (i - der > 40 || !a) continue;
+    const P = serie.slice(-5).map(([x, y]) => [x, s * y]);
+    const deLoin = (x, plancher) => x > 0 && mini(autre, Math.max(0, x - 40), x) < plancher;
+    const tel = pts => pts.map(([x, y]) => [x, s * y]);
+    if (P.length === 5) {
+      const [[x1, h1], [y1, l1], [x2, h2], [y2, l2], [x3, h3]] = P, pente = (l2 - l1) / (y2 - y1);
+      let haut = h2 - (l1 + pente * (x2 - y1));
+      if (haut >= 2.5 * a && h2 - Math.max(h1, h3) >= .15 * haut && Math.abs(h1 - h3) <= .35 * haut && Math.abs(l1 - l2) <= .35 * haut
+          && Math.min(h1, h3) - Math.max(l1, l2) >= .2 * haut && x3 - x1 >= 12 && x3 - x1 <= 150 && deLoin(x1, Math.min(l1, l2))) {
+        const cou = [l1 + pente * (i - 1 - y1), l1 + pente * (i - y1)];
+        sortie.push({ cle: s > 0 ? "ete" : "ete-inverse", points: tel(P), seuils: [s * cou[0], s * cou[1]], lignes: [[[y1, s * l1], [i, s * cou[1]]]], cible: s * (cou[1] - haut), id: [x1, x2, x3].join() });
+        continue;
+      }
+      const plancher = Math.min(l1, l2); haut = (h1 + h2 + h3) / 3 - plancher;
+      if (haut >= 2.5 * a && Math.max(h1, h2, h3) - Math.min(h1, h2, h3) <= EGAL * haut && x3 - x1 >= 12 && x3 - x1 <= 150 && deLoin(x1, plancher)) {
+        sortie.push({ cle: s > 0 ? "triple-sommet" : "triple-creux", points: tel(P), seuils: [s * plancher, s * plancher], lignes: [[[x1, s * plancher], [i, s * plancher]]], cible: s * (plancher - haut), id: [x1, x2, x3].join() });
+        continue;
+      }
+    }
+    const [[x1, h1], [, l1], [x2, h2]] = P.slice(-3), haut = (h1 + h2) / 2 - l1;
+    if (haut >= 2.5 * a && Math.abs(h1 - h2) <= EGAL * haut && x2 - x1 >= 8 && x2 - x1 <= 80 && deLoin(x1, l1))
+      sortie.push({ cle: s > 0 ? "double-sommet" : "double-creux", points: tel(P.slice(-3)), seuils: [s * l1, s * l1], lignes: [[[x1, s * l1], [i, s * l1]]], cible: s * (l1 - haut), id: [x1, x2].join() });
+  }
+  return sortie;
+}
+
+const SORTIES = { "rectangle,1": "rectangle-haut", "rectangle,-1": "rectangle-bas", "ascendant,1": "triangle-ascendant", "descendant,-1": "triangle-descendant",
+  "symetrique,1": "triangle-sym-haut", "symetrique,-1": "triangle-sym-bas", "biseau-haut,-1": "biseau-ascendant", "biseau-bas,1": "biseau-descendant",
+  "megaphone,1": "megaphone-haut", "megaphone,-1": "megaphone-bas", "canal-haut,-1": "canal-haussier-bas", "canal-bas,1": "canal-baissier-haut" };
+
+function couloir(g, i, alt) {
+  for (const n of [6, 5, 4]) {
+    const p = alt.slice(-n);
+    if (p.length < n) continue;
+    const hauts = p.filter(q => q[2] > 0), bas = p.filter(q => q[2] < 0), x0 = p[0][0], a = g.A[p[n - 1][0]];
+    if (!a || i - x0 < 12 || i - x0 > 90) continue;
+    const dh = droite(hauts), db = droite(bas), y = (d, x) => d[0] * x + d[1];
+    if (Math.max(dh[2], db[2]) > .6 * a) continue;
+    const debut = y(dh, x0) - y(db, x0), fin = y(dh, i) - y(db, i), haut = Math.max(debut, fin);
+    if (haut < 2.5 * a || Math.min(debut, fin) <= .1 * haut) continue;
+    let sorti = false;
+    for (let k = x0; k < i && !sorti; k++) sorti = g.C[k] > y(dh, k) + .5 * a || g.C[k] < y(db, k) - .5 * a;
+    if (sorti) continue;
+    const h = (hauts[hauts.length - 1][1] - hauts[0][1]) / haut, b = (bas[bas.length - 1][1] - bas[0][1]) / haut, serre = fin <= .65 * debut;
+    let nom = null;
+    if (serre && h <= .1 && b >= -.1) {
+      const part = Math.max(-h, 0) / (Math.max(-h, 0) + Math.max(b, 0) || 1);
+      nom = part < .25 ? "ascendant" : part > .75 ? "descendant" : "symetrique";
+    } else if (serre) nom = h > 0 && b > 0 ? "biseau-haut" : h < 0 && b < 0 ? "biseau-bas" : null;
+    else if (fin >= 1.5 * debut) nom = h > .1 && b < -.1 ? "megaphone" : null;
+    else if (Math.abs(h) <= .15 && Math.abs(b) <= .15) nom = "rectangle";
+    else if (Math.abs(h - b) <= .3) nom = h > 0 && b > 0 ? "canal-haut" : h < 0 && b < 0 ? "canal-bas" : null;
+    if (nom) return { forme: nom, points: p.map(q => [q[0], q[1]]), lignes: [dh, db].map(d => [[x0, y(d, x0)], [i, y(d, i)]]),
+      hauts: [y(dh, i - 1), y(dh, i)], bas: [y(db, i - 1), y(db, i)], hauteur: haut, id: p.slice(-3).map(q => q[0]).join() };
+  }
+  return null;
+}
+
+function drapeau(g, i, s) {
+  if (i < 40) return null;
+  const H = s > 0 ? g.H : g.HN, B = s > 0 ? g.B : g.BN;
+  let haut = i - 15; for (let k = i - 15; k < i - 4; k++) if (H[k] > H[haut]) haut = k;
+  let pied = haut - 8; for (let k = haut - 8; k < haut; k++) if (B[k] < B[pied]) pied = k;
+  const a = g.A[pied], gain = H[haut] - B[pied], bord = maxi(H, haut + 1, i);
+  if (!a || gain < 4 * a || bord > H[haut] || mini(B, haut + 1, i) < H[haut] - .5 * gain) return null;
+  return { cle: s > 0 ? "drapeau-haussier" : "drapeau-baissier", points: [[pied, s * B[pied]], [haut, s * H[haut]]], seuils: [s * bord, s * bord],
+    lignes: [[[haut, s * bord], [i, s * bord]]], cible: s * (bord + gain), id: String(haut) };
+}
+
+function tasse(g, i, sommets) {
+  for (let q = sommets.length - 1; q >= 0; q--) {
+    const [x2, y2] = sommets[q];
+    if (i - x2 < 4 || i - x2 > 25) continue;
+    for (const [x1, y1] of sommets) {
+      const bord = Math.max(y1, y2), large = x2 - x1;
+      if (large < 30 || large > 130) continue;
+      let fond = x1; for (let k = x1; k < x2; k++) if (g.B[k] < g.B[fond]) fond = k;
+      const creux = Math.min(y1, y2) - g.B[fond], tiers = Math.floor(large / 3), ou = (fond - x1) / large;
+      if (creux / y1 < .12 || creux / y1 > .5 || Math.abs(y1 - y2) > .15 * creux || ou < .25 || ou > .75) continue;
+      if (maxi(g.H, x1 + 1, x2) > bord || mini(g.B, x2, i) < y2 - .5 * creux) continue;
+      const m = [x1, x1 + tiers, x2 - tiers].map(k => somme(g.C, k, k + tiers) / tiers);
+      if (m[1] < Math.min(m[0], m[2]) && bord - m[1] >= .6 * creux)
+        return { cle: "tasse-anse", points: [[x1, y1], [fond, g.B[fond]], [x2, y2]], seuils: [bord, bord], lignes: [[[x1, bord], [i, bord]]], cible: bord + creux, id: [x1, x2].join() };
+    }
+  }
+  return null;
+}
+
+function dessins(g, i, alts, sommets) {
+  const faits = [], encours = []; let pris = false;
+  for (const f of [...alts.flatMap(alt => retournements(g, i, alt)), drapeau(g, i, 1), drapeau(g, i, -1), tasse(g, i, sommets)]) {
+    if (!f) continue;
+    const s = SENS[f.cle], [hier, auj] = f.seuils;
+    if (s * g.C[i - 1] > s * hier) continue;
+    if (s * g.C[i] > s * auj) { faits.push(f); pris = pris || /^(double|triple|ete)/.test(f.cle); }
+    else encours.push({ ...f, sens: s });
+  }
+  for (const alt of alts) {
+    const c = couloir(g, i, alt), jeu = .1 * g.A[i - 1];
+    if (!c) continue;
+    const sens = g.C[i] > c.hauts[1] + jeu ? 1 : g.C[i] < c.bas[1] - jeu ? -1 : 0, cle = SORTIES[c.forme + "," + sens];
+    if (!sens) encours.push({ ...c, sens: 0 });
+    else if (cle && !pris) faits.push({ cle, points: c.points, lignes: c.lignes, cible: g.C[i] + sens * c.hauteur, id: c.id });
+  }
+  return [faits, encours];
+}
+
+// ---------------- niveaux, tendance, élan
+function zones(g, i, recents, recul = 150, contacts = 3) {
+  const a = g.A[i], pts = recents.filter(p => i - p[1] <= recul).map(p => p[2]).sort((x, y) => x - y), groupes = [];
+  for (let k = 0; k < pts.length;) {
+    let n = 1; while (k + n < pts.length && pts[k + n] - pts[k] <= .8 * a) n++;
+    if (n >= contacts) { groupes.push([somme(pts, k, k + n) / n, n]); k += n; } else k++;
+  }
+  return groupes;
+}
+
+function niveaux(g, i, recents, alt, mem) {
+  const { C, O, H, B } = g, a = g.A[i], t = [];
+  if (i < 25 || !a) return t;
+  const vu = (cle, sinon = -99) => cle in mem ? mem[cle] : sinon;
+  const noter = (cle, points, lignes = []) => t.push({ cle, points, lignes });
+  for (const [cle, vrai, prix] of [["cassure-haute", C[i] > maxi(H, i - 20, i), maxi(H, i - 20, i)], ["cassure-basse", C[i] < mini(B, i - 20, i), mini(B, i - 20, i)]]) {
+    if (vrai && i - vu(cle) > 10) { noter(cle, [[i, C[i]]], [[[i - 20, prix], [i, prix]]]); mem["niveau " + cle] = [i, prix]; }
+    if (vrai) mem[cle] = i;
+  }
+  for (const [s, cle, origine] of [[1, "retest-haut", "cassure-haute"], [-1, "retest-bas", "cassure-basse"]]) {
+    const [j, prix] = vu("niveau " + origine, [-99, 0]);
+    if (i - j < 3 || i - j > 20) continue;
+    const pointe = s > 0 ? B[i] : H[i];
+    let pire = Infinity; for (let k = j; k < i; k++) pire = Math.min(pire, s * C[k]);
+    if (s * pointe <= s * prix + .25 * a && s * C[i] > Math.max(s * prix, s * O[i]) && pire >= s * prix - .5 * a) {
+      noter(cle, [[i, prix]], [[[j, prix], [i, prix]]]); mem["niveau " + origine] = [-99, 0];
+    }
+  }
+  for (const [prix] of zones(g, i, recents)) {
+    let cle;
+    if (B[i] <= prix + .25 * a && C[i] > Math.max(prix, O[i]) && C[i - 1] > prix - .25 * a && g.tendance(i - 1) < 0) cle = "rebond-support";
+    else if (H[i] >= prix - .25 * a && C[i] < Math.min(prix, O[i]) && C[i - 1] < prix + .25 * a && g.tendance(i - 1) > 0) cle = "rejet-resistance";
+    else continue;
+    if (i - vu(cle) > 5) { noter(cle, [[i, prix]], [[[Math.max(0, i - 60), prix], [i, prix]]]); mem[cle] = i; }
+  }
+  for (const [s, cle] of [[1, "fibo-haut"], [-1, "fibo-bas"]]) {
+    const q = alt.length && alt[alt.length - 1][2] === s ? alt : alt.slice(0, -1);
+    if (q.length < 2) continue;
+    const [[x0, y0], [x1, y1]] = q.slice(-2), course = s * (y1 - y0);
+    if (course < 5 * a || i - x1 < 3 || i - x1 > 40 || mem[cle] === x1) continue;
+    let creux = Infinity; for (let k = x1 + 1; k <= i; k++) creux = Math.min(creux, s * (s > 0 ? B[k] : H[k]));
+    const rendu = (s * y1 - creux) / course;
+    if (rendu >= .5 && rendu <= .65 && s * C[i] > s * (s > 0 ? H[i - 1] : B[i - 1]) && s * C[i] > s * O[i]) {
+      noter(cle, [[x0, y0], [x1, y1], [i, C[i]]], [[[x0, y0], [x1, y1]]]); mem[cle] = x1;
+    }
+  }
+  if (g.bandes[i - 1] && i >= 145) {
+    let serre = Infinity, avant = Infinity;
+    for (let k = i - 5; k < i; k++) serre = Math.min(serre, g.bandes[k][2]);
+    for (let k = i - 125; k < i - 5; k++) avant = Math.min(avant, g.bandes[k][2]);
+    if (serre <= avant) for (const [cle, vrai] of [["compression-haut", C[i] > g.bandes[i][0]], ["compression-bas", C[i] < g.bandes[i][1]]])
+      if (vrai && i - vu("compression") > 10) { noter(cle, [[i, C[i]]]); mem.compression = i; }
+  }
+  if (g.S200[i - 1] !== null) {
+    const avant = g.S50[i - 1] - g.S200[i - 1], apres = g.S50[i] - g.S200[i];
+    if (avant <= 0 && apres > 0 || apres < 0 && avant >= 0) noter(apres > 0 ? "croix-doree" : "croix-mort", [[i, g.S50[i]]]);
+  }
+  if (i >= 40) {
+    const avant = g.M[i - 1] - g.MS[i - 1], apres = g.M[i] - g.MS[i];
+    if (avant <= 0 && apres > 0 && g.M[i] < 0) noter("macd-haut", [[i, B[i]]]);
+    if (avant >= 0 && apres < 0 && g.M[i] > 0) noter("macd-bas", [[i, H[i]]]);
+  }
+  if (g.R[i - 1] < 30 && g.R[i] >= 30) noter("sortie-survente", [[i, B[i]]]);
+  if (g.R[i - 1] > 70 && g.R[i] <= 70) noter("sortie-surachat", [[i, H[i]]]);
+  for (const [s, cle] of [[-1, "divergence-haussiere"], [1, "divergence-baissiere"]]) {
+    const p = recents.filter(q => q[3] === s).slice(-2);
+    if (p.length < 2 || p[1][0] !== i) continue;
+    const [[, x1, y1], [, x2, y2]] = p;
+    if (x2 - x1 >= 5 && x2 - x1 <= 60 && s * (y2 - y1) > 0 && s * (g.R[x2] - g.R[x1]) < -3 && (s > 0 ? g.R[x1] > 60 : g.R[x1] < 40)) noter(cle, [[x1, y1], [x2, y2]], [[[x1, y1], [x2, y2]]]);
+  }
+  return t;
+}
+
+// ---------------- la lecture complète, bougie par bougie, sans jamais regarder la suivante
+return function lire(bougies) {
+  const g = graphique(bougies), trouvees = [], vues = {}, mem = {}, alts = [[], []], kt = [0, 0];
+  let recents = [], kp = 0;
+  g.encours = []; g.zones = [];
+  for (let i = 0; i < bougies.length; i++) {
+    while (kp < g.pivots.length && g.pivots[kp][0] <= i) recents.push(g.pivots[kp++]);
+    g.tours.forEach((t, q) => { while (kt[q] < t.length && t[kt[q]][0] <= i) alts[q] = [...alts[q].slice(-7), t[kt[q]++].slice(1)]; });
+    if (i < 30) continue;
+    recents = recents.filter(p => i - p[1] <= 170);
+    const [faits, encours] = dessins(g, i, alts, recents.filter(p => p[3] > 0).map(p => [p[1], p[2]]));
+    g.encours = encours;
+    for (const f of [...faits, ...niveaux(g, i, recents, alts[1], mem), ...bougiesDuJour(g, i)]) {
+      const { id, ...reste } = f;
+      if (id) {
+        if (f.cle + id in vues || i - (vues[f.cle] ?? -99) <= 5) continue;
+        vues[f.cle] = vues[f.cle + id] = i;
+      }
+      trouvees.push({ ...reste, i, sens: SENS[f.cle] });
+    }
+  }
+  if (bougies.length > 30) g.zones = zones(g, bougies.length - 1, recents);
+  return [g, trouvees];
+};
+};
+// </lecteur>
+</script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const lu = i => JSON.parse($(i).textContent);
+const R = lu("reglages"), FIG = lu("figures"), BILAN = lu("bilan");
+const SYM = R.cryptos.map(c => c[0]), NOM = Object.fromEntries(R.cryptos);
+const F = Object.fromEntries(FIG.map(([cle, nom, sens, texte]) => [cle, { nom, sens, texte }]));
+const lire = LECTEUR(Object.fromEntries(FIG.map(f => [f[0], f[2]])));
+const UT = { "1h": [36e5, "1 heure", "bougies d'une heure"], "4h": [144e5, "4 heures", "bougies de 4 heures"], "1d": [864e5, "1 jour", "bougies d'un jour"] };
+const FORMES = { rectangle: "Rectangle", ascendant: "Triangle ascendant", descendant: "Triangle descendant", symetrique: "Triangle symétrique", "biseau-haut": "Biseau ascendant",
+  "biseau-bas": "Biseau descendant", megaphone: "Mégaphone", "canal-haut": "Canal haussier", "canal-bas": "Canal baissier" };
+const RECUL = 10;          // le signal compte les figures des 10 dernières bougies ; on juge aussi à 10 bougies
+
+// ------------------------------------------------------------ écriture
+const FMT = [0, 1, 2, 3, 4, 5, 6].map(d => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const signe = (v, d) => +Math.abs(v).toFixed(d) ? v < 0 ? "−" : "+" : "";
+const pct = (v, d = 1) => signe(v * 100, d) + FMT[d].format(Math.abs(v * 100)) + "\u00a0%";
+const dec = p => p >= 1000 ? 0 : p >= 100 ? 1 : p >= 1 ? 3 : 5;
+const prix = (p, d = dec(p)) => FMT[d].format(p) + "\u00a0€";
+const classe = s => s > 0 ? "haut" : s < 0 ? "bas" : "nul";
+const fl = s => `<i class="fl ${classe(s)}"></i>`;
+const COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function jour(k, ut, heure = true) {          // la date d'une bougie ; les bougies d'un jour suivent l'heure universelle
+  const d = new Date(k * UT[ut][0]), u = ut === "1d", an = u ? d.getUTCFullYear() : d.getFullYear();
+  const j = u ? d.getUTCDate() : d.getDate(), m = COURTS[u ? d.getUTCMonth() : d.getMonth()];
+  return `${j === 1 ? "1er" : j} ${m}` + (an !== new Date().getFullYear() ? " " + an : "") + (!u && heure ? `, ${d.getHours()}\u00a0h` : "");
+}
+const poser = (i, h) => { const e = $(i); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
+
+// ------------------------------------------------------------ les bougies : D[durée][crypto] = [[numéro, ouverture, haut, bas, clôture]...]
+const D = { "1h": {}, "4h": {}, "1d": {} };
+for (const [s, [debut, x]] of Object.entries(R.bougies || {})) D["1d"][s] = x.map((b, i) => [debut + i, ...b]);
+let sym = "BTC", ut = "1d", ou = null, decalage = 0, direct = false, croix = null;     // ou : numéro de la bougie relue, null pour maintenant
+const heure = () => Date.now() + decalage;
+const finies = (s, u) => { const b = D[u][s] || [], t = heure() / UT[u][0]; return b.length && b[b.length - 1][0] + 1 > t ? b.slice(0, -1) : b; };
+
+function remplir(u, s, lot) {                 // ajoute des bougies ; une bougie sans échange reprend la clôture d'avant
+  const m = new Map((D[u][s] || []).map(b => [b[0], b]));
+  for (const x of lot) { const b = x.slice(0, 5).map(Number); b[0] = Math.floor(b[0] / UT[u][0]); if (b.every(v => v > 0)) m.set(b[0], b); }
+  const k = [...m.keys()].sort((a, b) => a - b), plein = [];
+  for (const j of k) {
+    let d = plein[plein.length - 1];
+    if (d && j - d[0] > 60) { plein.length = 0; d = null; }        // trou trop long : on repart de zéro
+    while (d && j > d[0] + 1) plein.push(d = [d[0] + 1, d[4], d[4], d[4], d[4]]);
+    plein.push(m.get(j));
+  }
+  D[u][s] = plein;
+}
+
+const memo = {};
+function analyse(s, u, k = null) {            // la lecture d'une crypto à une date : figures, dessins en cours, niveaux, signaux
+  let b = finies(s, u); if (k !== null) b = b.filter(x => x[0] <= k);
+  if (b.length < 70) return null;
+  const n = b.length, cle = [s, u, k, b[0][0], b[n - 1][0], b[n - 1][4]].join();
+  const garde = memo[s + u + (k === null)]; if (garde && garde.cle === cle) return garde;
+  const [g, x] = lire(b), somme = new Array(n).fill(0), signaux = []; let t = 0, etat = 0;
+  for (const f of x) somme[f.i] += f.sens;
+  for (let i = 0; i < n; i++) {
+    t += somme[i] - (i >= RECUL ? somme[i - RECUL] : 0);
+    const v = Math.sign(t); if (i >= 60 && v && v !== etat) { signaux.push([i, v]); etat = v; }
+  }
+  const recentes = x.filter(f => f.i > n - 1 - RECUL).reverse();
+  return memo[s + u + (k === null)] = { cle, b, n, g, x, signaux, recentes, sens: Math.sign(t), plus: recentes.filter(f => f.sens > 0).length, moins: recentes.filter(f => f.sens < 0).length };
+}
+
+// ------------------------------------------------------------ les prix en direct
+function brancher(essai = 0) {
+  let ws, vivant = true;
+  const fermer = () => {
+    if (!vivant) return; vivant = false; try { ws.close(); } catch {}
+    if (direct) statut("Connexion coupée, je me rebranche…"); else if (!essai) sansDirect();
+    if (direct || essai < 3) setTimeout(brancher, Math.min(2e4, 2e3 * 2 ** essai), essai + 1);      // certaines pages bloquent la connexion pour de bon
+  };
+  try { ws = new WebSocket("wss://ws.bitvavo.com/v2/"); } catch { return void setTimeout(sansDirect); }
+  setTimeout(() => { if (ws.readyState !== 1) fermer(); }, 6e3);
+  const dire = o => { if (vivant && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  let suivi = null;
+  demander = (tout = true) => {
+    SYM.forEach((s, i) => { if (tout || s === sym) dire({ action: "getCandles", requestId: 100 * (1 + Object.keys(UT).indexOf(ut)) + i, market: s + "-EUR", interval: ut, limit: s === sym ? 1440 : 420 }); });
+    if (suivi !== ut) {
+      const voie = u => [{ name: "candles", interval: [u], markets: SYM.map(s => s + "-EUR") }];
+      if (suivi) dire({ action: "unsubscribe", channels: voie(suivi) });
+      dire({ action: "subscribe", channels: voie(ut) }); suivi = ut;
+    }
+  };
+  ws.onopen = () => { dire({ action: "getTime", requestId: 1 }); demander(); };
+  ws.onmessage = e => {
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (d.event === "candle") {
+      const s = (d.market || "").split("-")[0];
+      if (NOM[s] && D[d.interval] && (D[d.interval][s] || []).length) { const avant = finies(s, d.interval).length; remplir(d.interval, s, d.candle); if (d.interval === ut) finies(s, ut).length !== avant ? tout() : s === sym && dessin(); }
+    } else if (d.requestId === 1 && d.response) decalage = d.response.time - Date.now();
+    else if (d.requestId >= 100 && Array.isArray(d.response)) {
+      const u = Object.keys(UT)[Math.floor(d.requestId / 100) - 1], s = SYM[d.requestId % 100];
+      if (!u || !s || !d.response.length) return;
+      if (!direct) { direct = true; durees(); }
+      essai = 0; remplir(u, s, d.response);
+      if (u === ut) { statut("Prix Bitvavo en direct, relus à chaque bougie finie."); s === sym ? tout() : pastilles(); }
+    }
+  };
+  ws.onclose = ws.onerror = fermer;
+}
+let demander = () => {};
+function sansDirect() {
+  if (direct) return;
+  ut = "1d"; durees(true);
+  const b = finies(sym, "1d");
+  statut(b.length ? `Pas de prix en direct sur cette page. Voici les bougies d'un jour, jusqu'au ${jour(b[b.length - 1][0], "1d")}` : "Les prix ne répondent pas. Recharge la page dans un moment.");
+  tout();
+}
+const statut = t => { $("statut").textContent = t; };
+
+// ------------------------------------------------------------ l'affichage
+function pastilles() {
+  for (const e of $("cryptos").children) {
+    const a = analyse(e.dataset.s, ut), h = `${e.dataset.n}<i class="fl ${classe(a ? a.sens : 0)}"></i>`;
+    const sp = e.lastElementChild; if (sp.dataset.h !== h) { sp.dataset.h = h; sp.innerHTML = h; }
+    e.firstElementChild.setAttribute("aria-label", `${NOM[e.dataset.s]}, le manuel dit ${a ? a.sens > 0 ? "achat" : a.sens < 0 ? "vente" : "attendre" : "rien pour l'instant"}`);
+  }
+}
+
+const HAUT = "M29 6 L52 36 H38 V52 H20 V36 H6 Z", BAS = "M29 52 L52 22 H38 V6 H20 V22 H6 Z", PAUSE = "M12 10 H24 V48 H12 Z M34 10 H46 V48 H34 Z";
+const suite = (a, i, s) => {                  // ce qui s'est passé 10 bougies après
+  if (i + RECUL >= a.n) return null;
+  const m = a.b[i + RECUL][4] / a.b[i][4] - 1; return { m, bon: s * m > 0 };
+};
+
+function panneau(a, plein) {
+  const s = a.sens, mot = s > 0 ? "achat" : "vente", V = BILAN.verdict[ut][mot], c = a.b[a.n - 1][4], passe = ou !== null;
+  $("signal").dataset.etat = classe(s);
+  $("fleche").setAttribute("d", s > 0 ? HAUT : s < 0 ? BAS : PAUSE);
+  $("qui").textContent = passe ? "Le manuel disait" : "Le manuel dit";
+  $("sens").textContent = s > 0 ? "Achat" : s < 0 ? "Vente" : "Attendre";
+  const t = n => `${n || "aucune"} figure${n > 1 ? "s" : ""}`;
+  let sous = a.recentes.length ? `Sur les ${RECUL} dernières bougies, ${t(a.plus)} vers le haut et ${a.moins || "aucune"} vers le bas.` : `Aucune figure sur les ${RECUL} dernières bougies.`;
+  const m200 = a.g.S200[a.n - 1], fond = m200 === null ? 0 : Math.sign(c - m200);
+  if (s && fond) sous += s > 0 ? fond > 0 ? " C'est dans le sens de la tendance de fond." : " Mais c'est contre la tendance de fond : un trader prudent attendrait que le prix repasse au-dessus de sa moyenne de 200 bougies."
+    : fond > 0 ? " Mais la tendance de fond reste à la hausse." : " C'est dans le sens de la tendance de fond.";
+  if (passe && s) { const r = suite(plein, a.n - 1, s); sous += r ? ` La suite : ${pct(r.m)} en ${RECUL} bougies, ${r.bon ? "il avait raison" : "il avait tort"}.` : " La suite n'est pas encore connue."; }
+  poser("sous", sous);
+  $("juste").hidden = !s;
+  if (s) {
+    poser("juste", [["Ce signal", V.juste, "lui"], ["Au hasard", V.hasard, ""]].map(([n, v, k]) => `<span>${n}</span><i class="${k}" style="--v:${v}"></i><b>${FMT[0].format(v)}</b>`).join(""));
+    const ecart = (V.juste - V.hasard) / Math.sqrt(V.hasard * (100 - V.hasard) / V.n);          // en erreurs types
+    poser("juste-note", `<b>${ecart >= 2 ? "Un peu mieux que le hasard." : ecart <= -2 ? "Moins bien que le hasard." : "Pas mieux que le hasard."}</b> Fois sur 100 où le prix part du bon côté dans les ${RECUL} bougies suivantes. Mesuré sur ${FMT[0].format(V.n)} signaux ${s > 0 ? "d'achat" : "de vente"} du bitcoin depuis 2013.`);
+  } else poser("juste-note", "Autant de figures dans un sens que dans l'autre : le manuel ne tranche pas.");
+  const A = a.g.A[a.n - 1];
+  poser("plan", s > 0 && c > 2 * A ? `<dl><dt>Entrée</dt><dd>${prix(c)}</dd><dt>Coupure si ça baisse</dt><dd>${prix(c - 2 * A)} <small>${pct(-2 * A / c)}</small></dd><dt>Objectif</dt><dd>${prix(c + 4 * A)} <small>${pct(4 * A / c)}</small></dd></dl>
+    <p class="grave">Le plan classique d'un trader. En moyenne il a donné ${pct(V.gain / 100, 2)} par trade, frais compris. En entrant n'importe quand : ${pct(V.gain_hasard / 100, 2)}.</p>`
+    : s < 0 ? `<p class="grave">Vendre veut dire repasser en euros. Aucun pari sur la baisse ici.</p>` : "");
+  const v = (R.bot || {})[sym];
+  $("lebot").hidden = !v || passe;
+  if (v) poser("lebot", v[0] ? `Ton bot, lui, a ${v[0]} voyant${v[0] > 1 ? "s" : ""} allumé${v[0] > 1 ? "s" : ""} sur ${v[1]} pour ${NOM[sym]}.` : `Ton bot, lui, attend : aucun de ses ${v[1]} voyants n'est allumé pour ${NOM[sym]}.`);
+}
+
+function liste(a) {
+  const { g, n } = a, i = n - 1, c = g.C[i], m50 = g.S50[i], m200 = g.S200[i], L = [];
+  const dit = (tete, h) => L.push(`<li>${tete}<div>${h}</div></li>`);
+  const h = g.tours[1].filter(t => t[3] > 0).slice(-2).map(t => t[2]), b = g.tours[1].filter(t => t[3] < 0).slice(-2).map(t => t[2]);
+  const marches = h.length < 2 || b.length < 2 ? 0 : h[1] > h[0] && b[1] > b[0] ? 1 : h[1] < h[0] && b[1] < b[0] ? -1 : 0;
+  const s = m200 === null ? Math.sign(c - m50) : c > m50 && c > m200 ? 1 : c < m50 && c < m200 ? -1 : 0;
+  const place = m200 === null ? `Le prix est ${s > 0 ? "au-dessus de" : "sous"} sa moyenne de 50 bougies` : s ? `Le prix est ${s > 0 ? "au-dessus de" : "sous"} ses moyennes de 50 et 200 bougies` : `Le prix est ${c > m50 ? "au-dessus de" : "sous"} sa moyenne de 50 bougies et ${c > m200 ? "au-dessus de" : "sous"} celle de 200`;
+  dit(fl(s), `<p><b>Tendance ${s > 0 ? "haussière" : s < 0 ? "baissière" : "partagée"}</b></p><p class="grave">${place}${marches ? `, avec des sommets et des creux de plus en plus ${marches > 0 ? "hauts" : "bas"}` : ""}.</p>`);
+  const r = g.R[i];
+  dit(fl(0), `<p><b>RSI à ${FMT[0].format(r)}</b></p><p class="grave">${r >= 70 ? "Surchauffe : le prix est monté très vite." : r <= 30 ? "Excès de vente : le prix est tombé très vite." : "Ni surchauffe, ni excès de vente."}</p>`);
+  const [bas, haut] = proches(a);
+  if (bas || haut) dit(fl(0), `<p><b>${bas && haut ? "Coincé entre un plancher et un plafond" : bas ? "Un plancher en dessous" : "Un plafond au-dessus"}</b></p><p class="grave">${[bas && `Plancher à ${prix(bas[0])}, touché ${bas[1]} fois.`, haut && `Plafond à ${prix(haut[0])}, touché ${haut[1]} fois.`].filter(Boolean).join(" ")}</p>`);
+  for (const f of uniques(g.encours)) {
+    const texte = f.forme ? `Achat si une bougie finit au-dessus de ${prix(f.hauts[1])}, vente si elle finit sous ${prix(f.bas[1])}.` : `Se confirme si une bougie finit ${f.sens > 0 ? "au-dessus de" : "sous"} ${prix(f.seuils[1])}.`;
+    dit(`<span class="num forme"></span>`, `<p><b>${f.forme ? FORMES[f.forme] : F[f.cle].nom} en formation</b></p><p class="grave">${texte}</p>`);
+  }
+  a.recentes.forEach((f, q) => {
+    const [cas, juste, hasard] = BILAN.figures[ut][f.cle];
+    dit(`<span class="num ${classe(f.sens)}">${q + 1}</span>`, `<p><b>${F[f.cle].nom}</b>, ${jour(a.b[f.i][0], ut)}</p><p class="grave">${F[f.cle].texte} ${cas < 20 ? `Trop rare pour juger : ${cas} cas depuis 2013.` : `Juste ${juste} fois sur 100, hasard ${hasard}.`}</p>`);
+  });
+  $("vu-titre").textContent = ou === null ? "Ce que je vois" : `Ce qu'on voyait le ${jour(a.b[i][0], ut)}`;
+  poser("vu", L.join(""));
+}
+const uniques = l => { const vu = new Set(); return l.filter(f => { const k = f.forme || f.cle; return vu.has(k) ? false : vu.add(k); }).slice(0, 3); };
+const proches = a => { const c = a.g.C[a.n - 1]; let bas = null, haut = null; for (const z of a.g.zones) z[0] <= c ? bas = z : haut = haut || z; return [bas, haut]; };
+
+function historique(a) {
+  const juges = a.signaux.filter(([i]) => i + RECUL < a.n), bons = juges.filter(([i, s]) => suite(a, i, s).bon).length;
+  $("passe-bilan").textContent = juges.length ? `${NOM[sym]}, ${UT[ut][2]} : ${bons} justes sur les ${juges.length} derniers. Touche une ligne pour revoir le graphique à ce moment-là.` : "";
+  poser("passe", a.signaux.slice(-8).reverse().map(([i, s]) => {
+    const r = suite(a, i, s), dessin = r ? r.bon ? `<svg viewBox="0 0 20 20" stroke="var(--haut)"><path d="M3 10.5 8 15.5 17 4.5"/></svg>` : `<svg viewBox="0 0 20 20" stroke="var(--bas)"><path d="M4 4 16 16 M16 4 4 16"/></svg>` : "";
+    return `<li><button type="button" data-k="${a.b[i][0]}" aria-label="${s > 0 ? "Achat" : "Vente"} le ${jour(a.b[i][0], ut)}, ${r ? (r.bon ? "juste" : "faux") : "à suivre"}">${fl(s)}<span><b>${s > 0 ? "Achat" : "Vente"}</b> ${jour(a.b[i][0], ut)}</span><span class="res">${r ? pct(r.m) : "à suivre"}</span>${dessin}</button></li>`;
+  }).join(""));
+}
+
+function commandes(a) {
+  const b = a.b, t = $("temps");
+  t.min = b[Math.min(210, a.n - 1)][0]; t.max = b[a.n - 1][0]; t.value = ou ?? t.max;
+  const k = ou ?? b[a.n - 1][0] + .5;
+  $("avant").disabled = !a.signaux.some(([i]) => b[i][0] < k && i >= 210); $("apres").disabled = ou === null;
+  poser("quand", ou === null ? "<b>Maintenant</b>. Glisse pour reculer" : `<b>${jour(ou, ut)}</b>`);
+  t.setAttribute("aria-valuetext", ou === null ? "maintenant" : jour(ou, ut));
+}
+
+function tout() {
+  pastilles();
+  const plein = analyse(sym, ut);
+  if (plein && ou !== null && (ou >= plein.b[plein.n - 1][0] || ou < plein.b[70][0])) ou = null;
+  const a = plein && (ou === null ? plein : analyse(sym, ut, ou));
+  for (const e of [$("signal"), document.querySelector(".deux"), document.querySelector(".temps")]) e.style.visibility = a ? "" : "hidden";
+  if (a) { panneau(a, plein); liste(a); historique(plein); commandes(plein); }
+  dessin();
+}
+
+// ------------------------------------------------------------ le graphique
+const toile = $("cours"), P = toile.getContext("2d");
+let prevu = false, vue = null;
+const dessin = () => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; tracer(); }); } };
+
+function cadre(c, L, H) {                     // prépare une toile nette sur écran fin
+  const d = devicePixelRatio || 1, g = c.getContext("2d");
+  if (c.width !== Math.round(L * d) || c.height !== Math.round(H * d)) { c.width = Math.round(L * d); c.height = Math.round(H * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, L, H); return g;
+}
+function chandelles(g, b, X, Y, e) {
+  for (const [q, [, o, h, l, c]] of b.entries()) {
+    const m = X(q); g.strokeStyle = g.fillStyle = c > o ? "#3ddc6b" : c < o ? "#ff6a5b" : "#93a5b1"; g.lineWidth = e > 5 ? 1.4 : 1;
+    g.beginPath(); g.moveTo(m, Y(h)); g.lineTo(m, Y(l)); g.stroke();
+    const y1 = Y(Math.max(o, c)), y2 = Y(Math.min(o, c)); g.fillRect(m - e / 2, y1, e, Math.max(1.2, y2 - y1));
+  }
+}
+const ecrit = (g, t, x, y, couleur) => { g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#070b0f"; g.strokeText(t, x, y); g.fillStyle = couleur; g.fillText(t, x, y); };
+const trait = (g, pts, couleur, large, tirets = []) => { g.strokeStyle = couleur; g.lineWidth = large; g.setLineDash(tirets); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]); };
+
+function tracer() {
+  const L = toile.clientWidth, H = toile.clientHeight; if (!L) return;
+  const g = cadre(toile, L, H), a = analyse(sym, ut, ou), tous = D[ut][sym] || []; vue = null;
+  const titre = t => poser("titre", t);
+  if (!a) { titre(`<b>${NOM[sym]}</b> J'attends ses ${UT[ut][2]}.`); return; }
+  const i0 = tous.findIndex(b => b[0] === a.b[0][0]), n = a.n, etroit = L < 560;
+  const formes = [...a.recentes.filter(f => f.lignes && f.lignes.length), ...uniques(a.g.encours)];
+  const plusTot = Math.min(n, ...formes.map(f => Math.min(...f.points.map(p => p[0]), ...f.lignes.flat().map(p => p[0]))));
+  const nb = Math.min(etroit ? 100 : 150, Math.max(etroit ? 56 : 100, n - plusTot + 4)), d0 = Math.max(0, n - nb);
+  const apres = ou === null ? tous.length - i0 - n : Math.min(RECUL + 2, tous.length - i0 - n), b = tous.slice(i0 + d0, i0 + n + Math.max(0, apres));
+  const ruban = etroit ? 66 : 84, l = L - ruban, h0 = 40, h1 = H - 28, pas = l / (nb + (ou === null ? 2.5 : RECUL + 3)), e = Math.max(1.6, pas * .68);
+  const X = i => (i - d0 + .8) * pas, C = a.g.C[n - 1], A = a.g.A[n - 1];
+  let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2]));
+  if (a.sens > 0 && ou === null) { mi = Math.min(mi, C - 2 * A); ma = Math.max(ma, C + 4 * A); }
+  const pad = (ma - mi) * .07 || C * .01; mi -= pad; ma += pad;
+  const Y = p => h1 - (p - mi) / (ma - mi) * (h1 - h0);
+  vue = { X, pas, d0, b };
+
+  const plan = a.sens > 0 && ou === null ? [[C + 4 * A, "#3ddc6b"], [C - 2 * A, "#ff6a5b"]] : [];
+  const p = ou === null ? tous[tous.length - 1][4] : C, yp = Math.max(14, Math.min(H - 14, Y(p))), pris = [yp, ...plan.map(q => Y(q[0]))];
+
+  // le ruban des prix et la grille
+  g.fillStyle = "#121b22"; g.fillRect(l, 0, ruban, H);
+  const brut = (ma - mi) / 4, dix = 10 ** Math.floor(Math.log10(brut)), nice = [1, 2, 5, 10].map(k => k * dix).find(k => k >= brut), dg = Math.max(0, Math.min(6, -Math.floor(Math.log10(nice) + 1e-9)));
+  g.font = `${etroit ? 12 : 13}px B612, sans-serif`; g.textBaseline = "middle"; g.textAlign = "right";
+  for (let p = Math.ceil(mi / nice) * nice; p <= ma; p += nice) { const y = Y(p); if (y < 34 || y > H - 22) continue; trait(g, [[0, y], [l, y]], "#17222a", 1); if (pris.every(q => Math.abs(q - y) > 19)) { g.fillStyle = "#bfccd5"; g.fillText(FMT[dg].format(p), L - 6, y); } }
+  // les dates
+  g.fillStyle = "#93a5b1"; g.textAlign = "center"; const saut = Math.ceil(nb / (etroit ? 3 : 6));
+  for (let q = Math.floor(saut / 2); q < b.length; q += saut) { const x = X(d0 + q); if (x > 34 && x < l - 34) g.fillText(jour(b[q][0], ut, false), x, H - 12); }
+
+  g.save(); g.beginPath(); g.rect(0, 0, l, H); g.clip();
+  if (ou !== null && apres > 0) {             // la suite, que le lecteur ne connaissait pas
+    const x = X(n - .5); g.fillStyle = "rgba(255,255,255,.075)"; g.fillRect(x, 0, l - x, H);
+    g.fillStyle = "#dbe4ea"; g.textAlign = "right"; g.fillText("la suite", l - 4, h1 + 2);
+  }
+  const courbe = (s, couleur) => { const p = []; for (let i = d0; i < n; i++) if (s[i] !== null) p.push([X(i), Y(s[i])]); if (p.length > 1) trait(g, p, couleur, 1.6); };
+  courbe(a.g.S200, "#ff8be0"); courbe(a.g.S50, "#64d8f0");
+  chandelles(g, b, q => X(d0 + q), Y, e);
+
+  // planchers et plafonds, plan du trader
+  g.textAlign = "left";
+  proches(a).forEach((z, q) => { if (!z || z[0] < mi || z[0] > ma) return; const y = Y(z[0]); trait(g, [[0, y], [l, y]], "#9fb2be", 1, [1, 4]); ecrit(g, q ? "plafond" : "plancher", 6, y + (q ? -10 : 11), "#c3ced6"); });
+  for (const [p, k] of plan) trait(g, [[X(n - 1), Y(p)], [l, Y(p)]], k, 1.6, [5, 3]);
+
+  // les dessins
+  for (const f of formes) for (const t of f.lignes) trait(g, t.map(([x, y]) => [X(x), Y(y)]), f.i === undefined ? "#ffb735" : "#f3f6f8", 1.9, f.i === undefined ? [6, 4] : []);
+  for (const f of formes) if (f.points.length > 2) for (const [x, y] of f.points) { g.fillStyle = f.i === undefined ? "#ffb735" : "#f3f6f8"; g.beginPath(); g.arc(X(x), Y(y), 3, 0, 7); g.fill(); }
+
+  // une pastille numérotée par figure, empilées quand elles tombent sur la même bougie
+  const mises = [], ray = etroit ? 8.5 : 9.5; g.textAlign = "center"; g.font = `bold ${etroit ? 11 : 12}px B612, sans-serif`;
+  a.recentes.forEach((f, q) => {
+    let x = Math.min(l - ray - 1, X(f.i)); const gene = () => mises.some(([u, v]) => Math.abs(u - x) < 2 * ray && Math.abs(v - y) < 2 * ray);
+    let y = f.sens > 0 ? Y(a.g.B[f.i]) + ray + 7 : Y(a.g.H[f.i]) - ray - 7;
+    for (let q = 0; q < 12 && gene(); q++) y += f.sens * 4;
+    y = Math.max(ray + 32, Math.min(H - ray - 2, y));
+    for (let q = 0; q < 12 && gene(); q++) x -= 2 * ray + 1;         // plus de place en hauteur : on se décale
+    mises.push([x, y]);
+    g.fillStyle = f.sens > 0 ? "#3ddc6b" : "#ff6a5b"; g.beginPath(); g.arc(x, y, ray, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#070b0f"; g.stroke();
+    g.fillStyle = "#07120b"; g.fillText(q + 1, x, y + .5);
+  });
+  if (croix !== null && b[croix]) trait(g, [[X(d0 + croix), 32], [X(d0 + croix), h1]], "#f3f6f8", 1, [2, 3]);
+  g.restore();
+
+  // le prix, en étiquette sur le ruban ; au-dessus l'objectif, en dessous la coupure
+  const y = yp, txt = FMT[dec(p)].format(p);
+  g.font = `bold ${etroit ? 12 : 13}px B612, sans-serif`; g.textAlign = "right";
+  for (const [q, k] of plan) { const z = Y(q); if (Math.abs(z - y) < 26) continue; g.fillStyle = "#121b22"; g.fillRect(l, z - 11, ruban, 22); g.strokeStyle = k; g.lineWidth = 1.6; g.strokeRect(l + 1, z - 11, ruban - 2, 22); g.fillStyle = k; g.fillText(FMT[dec(q)].format(q), L - 5, z + 1); }
+  trait(g, [[X(n - 1), y], [l, y]], "#64d8f0", 1, [2, 3]);
+  g.fillStyle = "#64d8f0"; g.beginPath(); g.moveTo(l - 6, y); g.lineTo(l + 4, y - 13); g.lineTo(L, y - 13); g.lineTo(L, y + 13); g.lineTo(l + 4, y + 13); g.fill();
+  g.fillStyle = "#06141a"; g.font = `bold ${txt.length > 7 ? 12 : 14}px B612, sans-serif`; g.textAlign = "right"; g.fillText(txt, L - 5, y + 1);
+
+  if (croix !== null && b[croix]) { const [k, o, h, m, c] = b[croix]; titre(`<b>${jour(k, ut)}</b> ouvre ${prix(o)}, finit ${prix(c)}<br>haut ${prix(h)}, bas ${prix(m)}`); }
+  else titre(`<b>${NOM[sym]}</b> ${UT[ut][2]}`);
+  toile.setAttribute("aria-label", `${NOM[sym]}, ${prix(p)}. Les figures repérées sont détaillées plus bas.`); toile.setAttribute("role", "img");
+}
+const viser = e => { if (!vue) return; const q = Math.round((e.clientX - toile.getBoundingClientRect().left) / vue.pas - .8), v = q >= 0 && q < vue.b.length ? q : null; if (v !== croix) { croix = v; dessin(); } };
+toile.addEventListener("pointermove", viser); toile.addEventListener("pointerdown", viser);
+for (const n of ["pointerleave", "pointerup", "pointercancel"]) toile.addEventListener(n, () => { if (croix !== null) { croix = null; dessin(); } });
+
+// ------------------------------------------------------------ le guide des figures
+const FAMILLES = [["Les bougies japonaises", 0, 24], ["Les dessins", 24, 45], ["Les niveaux et les indicateurs", 45, 63]];
+function guide() {
+  $("guide").innerHTML = FAMILLES.map(([t, a, z]) => `<h3>${t}<small>Juste</small><small>Hasard</small></h3>` + FIG.slice(a, z).map(([cle, nom, sens]) =>
+    `<details data-c="${cle}"><summary>${fl(sens)}<span>${nom}</span><b></b><em></em></summary><div class="cas"></div></details>`).join("")).join("");
+  $("guide").addEventListener("toggle", e => { const d = e.target; if (d.open) remplirCas(d); }, true);
+}
+function scores() {
+  $("guide-note").textContent = `Chiffres sur les ${UT[ut][2]}. Un tiret : moins de 20 cas, trop peu pour juger. Aucune figure n'a passé mes deux contrôles, de 2013 à 2021 puis de 2022 à 2026.`;
+  for (const d of document.querySelectorAll("#guide details")) {
+    const [n, j, h] = BILAN.figures[ut][d.dataset.c];
+    d.querySelector("b").textContent = n < 20 ? "–" : j; d.querySelector("em").textContent = n < 20 ? "–" : h;
+    if (d.open) remplirCas(d);
+  }
+}
+function remplirCas(d) {
+  const cle = d.dataset.c, x = BILAN.exemples[cle], n = BILAN.figures[ut][cle][0], c = d.querySelector(".cas");
+  c.innerHTML = `<p>${F[cle].texte}</p><canvas role="img" aria-label="Exemple : ${F[cle].nom}"></canvas><p class="grave">Bitcoin, ${jour(x.t, x.ut)}, ${UT[x.ut][2]}. Dans la zone claire, la suite : ${pct(x.suite / 100)} en ${RECUL} bougies. ${n ? `${FMT[0].format(n)} cas depuis 2013 sur les ${UT[ut][2]}.` : `Jamais vue sur les ${UT[ut][2]}.`}</p>`;
+  const t = c.querySelector("canvas"), L = t.clientWidth, H = t.clientHeight, g = cadre(t, L, H), b = x.b.map(v => [0, ...v]), pas = L / (b.length + 1), X = i => (i + 1) * pas, Y = v => 12 + (1 - v / 999) * (H - 24);
+  const z = X(x.i + .5); g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(z, 0, L - z, H);
+  chandelles(g, b, X, Y, Math.max(1.6, pas * .66));
+  for (const l of x.l) trait(g, l.map(([i, v]) => [X(i), Y(v)]), "#f3f6f8", 1.9);
+  for (const [i, v] of x.p) { g.strokeStyle = "#f3f6f8"; g.lineWidth = 1.8; g.beginPath(); g.arc(X(i), Y(v) + (x.p.length > 1 ? 0 : F[cle].sens > 0 ? 7 : -7), 4, 0, 7); g.stroke(); }
+}
+
+function barres() {
+  const V = BILAN.verdict, A = BILAN.argent, M = 2000, l = [["Ton bot, avec sa règle lente", R.passe.bot, "bot"], ["Garder ses bitcoins", R.passe.garder, ""], ["Suivre ce signal, bougies d'un jour", V["1d"].argent, ut === "1d" ? "affiche" : ""],
+    ["Obéir à chaque figure, l'une après l'autre", A.toutes, ""], ["Suivre ce signal, bougies de 4 heures", V["4h"].argent, ut === "4h" ? "affiche" : ""], ["Suivre ce signal, bougies d'une heure", V["1h"].argent, ut === "1h" ? "affiche" : ""]];
+  poser("barres", l.filter(x => x[1] !== undefined).map(([n, v, k]) => `<div class="${k}"><span>${n}</span><i style="width:${100 * v / M}%"></i><b>${FMT[0].format(v)}\u00a0€</b></div>`).join("") + `<div class="seuil" style="--x:50%"><em>départ, 1 000 €</em></div>`);
+}
+
+// ------------------------------------------------------------ les commandes
+const radio = (nom, v, t, extra = "") => `<label class="touche" ${extra}><input type="radio" name="${nom}" value="${v}"><span>${t}</span></label>`;
+$("cryptos").innerHTML = SYM.map(s => radio("crypto", s, NOM[s], `data-s="${s}" data-n="${NOM[s]}"`)).join("");
+function durees(seulement) {
+  $("durees").innerHTML = Object.entries(UT).map(([u, [, t]]) => radio("duree", u, t)).join("");
+  for (const e of document.querySelectorAll("[name=duree]")) { e.checked = e.value === ut; e.disabled = !!seulement && e.value !== "1d"; }
+}
+document.addEventListener("change", e => {
+  const { name, value } = e.target;
+  if (name === "crypto") { sym = value; ou = null; demander(false); }
+  else if (name === "duree") { ut = value; ou = null; demander(); scores(); barres(); }
+  else return;
+  croix = null; tout();
+});
+const aller = k => { ou = k; croix = null; tout(); };
+$("temps").addEventListener("input", e => aller(+e.target.value >= +e.target.max ? null : +e.target.value));
+$("avant").onclick = () => { const a = analyse(sym, ut), k = ou ?? a.b[a.n - 1][0] + .5, s = a.signaux.filter(([i]) => a.b[i][0] < k && i >= 210).pop(); if (s) aller(a.b[s[0]][0]); };
+$("apres").onclick = () => { const a = analyse(sym, ut), s = a.signaux.find(([i]) => a.b[i][0] > ou); aller(s && s[0] < a.n - 1 ? a.b[s[0]][0] : null); };
+$("passe").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { aller(+b.dataset.k); $("ecran").scrollIntoView({ behavior: "smooth", block: "start" }); } });
+new ResizeObserver(() => { dessin(); }).observe($("ecran"));
+document.fonts.ready.then(dessin);
+setInterval(() => {                           // une bougie vient de finir : on redemande la série et on relit
+  const b = D[ut][sym]; if (direct && b && b.length && heure() > (b[b.length - 1][0] + 1) * UT[ut][0] + 4e3) demander();
+}, 15e3);
+
+$("liens").hidden = location.protocol !== "https:" || !/lecture\.html/.test(location.pathname);
+document.querySelector("[name=crypto]").checked = true;
+durees(); guide(); scores(); barres(); tout(); brancher();
+}
+</script>
+</body>
+</html>

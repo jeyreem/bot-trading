@@ -11,6 +11,8 @@
 | 25/12/2026 | Idée du dot : même exposition, altcoins remplacés par du bitcoin (prix Kraken) | 1 | 2 014 €, chute −24 % ; bot actuel 1 823 €, −35 % ; bitcoin seul 2 217 €, −30 % | Critère du dot rempli |
 | 26/12/2026 | Idée du dot : bitcoin seul dosé par la volatilité sur 60 jours (prix Kraken) | 1 | 2 333 €, chute −34 % ; avec 1 jour de retard : 1 772 € | Abandonné : chute trop forte |
 | 26/12/2026 | Contrôle du critère de l'essai en cours, rejoué depuis chaque jour de 2016 à 2026 (prix Kraken) | 0 | critère rempli 41 % du temps sur 2016-2021, 82 % sur 2022-2026 ; en partant de 0 voyant, verdict en plus de 5 mois une fois sur deux | Un succès prouvera peu. Protocole inchangé |
+| 26/12/2026 | Demande du propriétaire : lire le graphique avec 63 figures des manuels, bougies de 1 jour, 4 h et 1 h (bitcoin, 2013-2026) | 1 version des règles, 144 tests (figures vues au moins 20 fois) | 1 figure passe le premier contrôle (cassure de résistance en 1 h), aucune ne passe aussi 2022-2026 ; rien non plus sur les altcoins (dessins et niveaux, 31 figures testables) | Aucune n'annonce la suite de façon sûre |
+| 26/12/2026 | Trader avec ces figures : obéir à chacune ; sans les bougies japonaises ; somme sur 10 jours ; la même au-dessus de la moyenne 200 | 4 | 301 €, 612 €, 902 €, 1 367 € ; chutes −78, −57, −64 et −39 % ; bot 1 823 € | Pas branché au bot. Affiché sur la page « Lire le graphique », avec sa fiabilité |
 
 Repère : garder ses bitcoins donne 1 123 €. Les lignes marquées « prix Kraken » utilisent les prix mis à jour le 25/12/2026.
 

@@ -43,6 +43,22 @@ LE DIRECT
   prix.
 
 
+LIRE LE GRAPHIQUE
+
+  https://jeyreem.github.io/bot-trading/lecture.html
+
+  La page lit le graphique comme un trader : 63 figures des manuels (bougies
+  japonaises, dessins, planchers et plafonds, moyennes, RSI, MACD), sur des
+  bougies d'une heure, de 4 heures ou d'un jour. Elle dit ce qu'elle voit, le
+  signal du manuel (achat, vente ou attendre), et combien de fois ce signal
+  est tombé juste. Tu peux remonter dans le temps et vérifier la suite.
+
+  Ce n'est pas un conseil d'achat ou de vente. J'ai testé les 63 figures sur
+  14 ans de bitcoin : aucune ne fait mieux que le hasard de façon sûre. En
+  suivant ce signal chaque jour, 1 000 € de début 2022 seraient devenus
+  902 €, et 49 € avec des bougies de 4 heures. Le bot ne s'en sert donc pas.
+
+
 CE QU'IL FAIT
 
   Chaque crypto a trois voyants : 50, 100 et 200 jours. Un voyant s'allume
@@ -81,8 +97,8 @@ CE QUE ÇA DONNE SUR LE PASSÉ
   1 000 € placés début 2022, au 24 décembre 2026 :
 
                              frais 0,25 %      frais 0,80 %
-    le bot, avec altcoins       1 797 €           1 492 €
-    bitcoin seul                2 155 €           1 796 €
+    le bot, avec altcoins       1 823 €           1 516 €
+    bitcoin seul                2 217 €           1 854 €
     garder ses bitcoins         1 123 €           1 117 €
 
   Ce que ces chiffres ne disent pas tout seuls :

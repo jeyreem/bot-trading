@@ -28,6 +28,7 @@ RESULTATS = ICI / "donnees" / "test-du-passe.json"
 VEILLE = ICI / "veille"
 PAGE = ICI / "tableau-de-bord.html"
 DIRECT = ICI / "direct.html"
+LECTURE = ICI / "lecture.html"
 NUAGE = ICI / "page"
 LISEZMOI = ICI / "README.md"
 
@@ -275,6 +276,7 @@ def faire_le_point(nuage=False, discret=False):
         NUAGE.mkdir(exist_ok=True)
         tableau.ecrire(NUAGE / "index.html", contenu)
         tableau.ecrire_direct(NUAGE / "direct.html", reglages, etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT)
+        tableau.ecrire_lecture(NUAGE / "lecture.html", etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT, etat, resultats())
         if change or not (NUAGE / "veille.json").exists():
             (NUAGE / "veille.json").write_text(json.dumps(tableau.pour_la_veille(etat, portefeuilles, alertes), ensure_ascii=False, indent=1),
                                                encoding="utf-8")
@@ -282,6 +284,7 @@ def faire_le_point(nuage=False, discret=False):
     else:
         tableau.ecrire(PAGE, contenu)
         tableau.ecrire_direct(DIRECT, reglages, etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT)
+        tableau.ecrire_lecture(LECTURE, etat["liste"]["altcoins"] or ALTCOINS_DU_DIRECT, etat, resultats())
 
     valeur = portefeuilles["bot"].valeur(cours)
     dire(f"\n{etat['phrase']}\nPortefeuille du bot : {tableau.euros(valeur)} (argent fictif)")

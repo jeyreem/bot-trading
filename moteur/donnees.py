@@ -126,6 +126,18 @@ def bougies(symbole, limite=1440):
     return sorted((int(b[0]) // 86_400_000, float(b[4]), float(b[5]) * float(b[4])) for b in d)
 
 
+def chandelles(symbole, limite=500):
+    """Pour lire le graphique : [[jour, ouverture, plus haut, plus bas, clôture]], jours terminés seulement."""
+    d = _telecharger(f"https://api.bitvavo.com/v2/{symbole}-EUR/candles?interval=1d&limit={limite}")
+    lignes = {int(b[0]) // 86_400_000: [float(v) for v in b[1:5]] for b in d if int(b[0]) // 86_400_000 < aujourdhui()}
+    if not lignes or not all(math.isfinite(v) and v > 0 for x in lignes.values() for v in x):
+        raise ErreurDonnees(f"{symbole} : bougies illisibles")
+    sortie = []
+    for j in range(min(lignes), max(lignes) + 1):
+        sortie.append([j, *lignes.get(j, [sortie[-1][4]] * 4 if sortie else [])])       # jour sans échange : bougie plate
+    return sortie
+
+
 def _nettoyer(symbole, lignes, en_cours):
     """Sépare les jours terminés du prix en ce moment. Un jour sans échange reprend la clôture de la veille."""
     if not lignes or not all(math.isfinite(p) and p > 0 for _, p, _ in lignes):

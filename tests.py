@@ -3,13 +3,14 @@ import json
 import random
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import bot
-from moteur import donnees, passe, strategies, tableau
+from moteur import donnees, figures, passe, strategies, tableau
 from moteur.portefeuille import Portefeuille
 
 R = {"capital": 1000.0, "altcoins": 5, "part_btc": 0.5, "frais": 0.0025, "glissement": 0.0005,
@@ -105,6 +106,7 @@ class Suivi(unittest.TestCase):
         self.btc, (self.alts, _) = donnees.lire(), donnees.altcoins_du_passe()
         self.pannes = set()
         self.patchs = [mock.patch.multiple(bot, ICI=d, JOURNAL=d / "journal", ETAT=d / "journal" / "etat.json", PAGE=d / "t.html", DIRECT=d / "direct.html",
+                                           LECTURE=d / "lecture.html",
                                            VEILLE=d / "veille",
                                            NUAGE=d / "page", LISEZMOI=d / "README.md", RESULTATS=d / "donnees" / "test-du-passe.json"),
                        mock.patch.object(donnees, "FICHIER", d / "donnees" / "btc_eur.csv"),
@@ -307,6 +309,77 @@ class Suivi(unittest.TestCase):
         r = self.reglages_du_direct(self.dossier / "page" / "direct.html")
         self.assertEqual([s for s, _ in r["cryptos"]], ["BTC", *etat["liste"]["altcoins"]])
         self.assertEqual(r["frais"], 0.8)
+
+
+    def test_la_page_de_lecture_suit_les_cryptos_du_bot(self):
+        etat = self.jouer("2026-05-01", "2026-05-01", nuage=True)
+        html = (self.dossier / "page" / "lecture.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"__[A-Z_]+__", html), [])
+        bloc = lambda nom: json.loads(re.search(rf'id="{nom}">(.*?)</script>', html, re.S)[1])
+        r = bloc("reglages")
+        self.assertEqual([s for s, _ in r["cryptos"]], ["BTC", *etat["liste"]["altcoins"]])
+        self.assertEqual(sorted(r["bougies"]), sorted(s for s, _ in r["cryptos"]))
+        debut, b = r["bougies"]["BTC"]
+        self.assertEqual(debut + len(b) - 1, donnees.numero("2026-05-01"))      # jours finis seulement
+        self.assertEqual([f[0] for f in bloc("figures")], figures.CLES)
+        passe_ = json.loads(bot.RESULTATS.read_text(encoding="utf-8"))["periodes"]["2022-01-01"]
+        self.assertEqual(r["passe"], {n: round(passe_[n]["arrivee"]) for n in ("bot", "garder")})     # mêmes chiffres que le tableau de bord
+        for tableau_ in bloc("bilan")["figures"].values():
+            self.assertEqual(sorted(tableau_), sorted(figures.CLES))
+
+
+class Lecture(unittest.TestCase):
+    """Les figures : pas de donnée du futur, hausse et baisse en miroir, et la page calcule comme Python."""
+
+    @staticmethod
+    def bougies(graine, n=1500):
+        h, p, sortie = random.Random(graine), 100.0, []
+        for k in range(n):
+            x = [p]
+            for _ in range(8):
+                x.append(x[-1] + h.gauss(0, 0.9))
+            p = x[-1]
+            sortie.append([k, x[0] + 1000, max(x) + 1000, min(x) + 1000, p + 1000])
+        return sortie
+
+    def test_une_figure_annoncee_ne_change_plus(self):
+        b = self.bougies(1)
+        complet = figures.lire(b)[1]
+        for t in (400, 777, 1200):
+            self.assertEqual(figures.lire(b[:t])[1], [f for f in complet if f["i"] < t])
+
+    def test_la_baisse_est_le_miroir_de_la_hausse(self):
+        paires = {"marteau": "etoile-filante", "marteau-inverse": "pendu", "penetrante": "nuage-noir", "etoile-matin": "etoile-soir",
+                  "soldats-blancs": "corbeaux-noirs", "methode-montante": "methode-descendante", "doji-bas": "doji-haut", "pince-basse": "pince-haute",
+                  "double-creux": "double-sommet", "triple-creux": "triple-sommet", "ete-inverse": "ete", "biseau-descendant": "biseau-ascendant",
+                  "triangle-ascendant": "triangle-descendant", "canal-baissier-haut": "canal-haussier-bas", "rebond-support": "rejet-resistance",
+                  "croix-doree": "croix-mort", "sortie-survente": "sortie-surachat", "cassure-haute": "cassure-basse", "divergence-haussiere": "divergence-baissiere"}
+        for a, b in (("haussier", "baissier"), ("-haut", "-bas")):
+            paires.update({c: c.replace(a, b) for c in figures.CLES if c.endswith(a) and c not in paires and c.replace(a, b) in figures.CLES})
+        miroir = {**paires, **{b: a for a, b in paires.items()}}
+        self.assertEqual(len(miroir), 62)                       # toutes, sauf la tasse avec anse qui n'a pas de contraire
+        sauf = {"tasse-anse", "compression-haut", "compression-bas",    # mesurées en pourcentage du prix
+                "rebond-support", "rejet-resistance"}                   # les zones sont regroupées du bas vers le haut
+        b = self.bougies(2, 3000)
+        envers = [[k, 2000 - o, 2000 - bas, 2000 - haut, 2000 - c] for k, o, haut, bas, c in b]
+        vues = lambda x: sorted((f["i"], f["cle"]) for f in figures.lire(x)[1] if f["cle"] not in sauf)
+        self.assertEqual(sorted((i, miroir[c]) for i, c in vues(b)), vues(envers))
+
+    @unittest.skipUnless(shutil.which("node"), "node absent")
+    def test_la_page_lit_comme_python(self):
+        html = (bot.ICI / "moteur" / "lecture.html").read_text(encoding="utf-8")
+        code = re.search(r"// <lecteur>.*?\n(.*?)// </lecteur>", html, re.S)[1]
+        b = self.bougies(3, 2500)
+        sens = {c: f[1] for c, f in figures.FIGURES.items()}
+        code += f"\nconst [g, x] = LECTEUR({json.dumps(sens)})({json.dumps(b)}); console.log(JSON.stringify([x.map(f => [f.i, f.cle, f.cible ?? null]), g.zones, g.encours.length]));"
+        vues, zones, encours = json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+        g, attendues = figures.lire(b)
+        self.assertGreater(len(attendues), 1000)
+        self.assertEqual([v[:2] for v in vues], [[f["i"], f["cle"]] for f in attendues])
+        for v, f in zip(vues, attendues):
+            self.assertAlmostEqual(v[2] or 0, f.get("cible") or 0, places=6)
+        self.assertEqual(encours, len(g.encours))
+        self.assertEqual([n for _, n in zones], [n for _, n in g.zones])
 
 
 class Heures(unittest.TestCase):
