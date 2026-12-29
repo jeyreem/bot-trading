@@ -1,6 +1,6 @@
 # Le bot reste en euros.
 
-Bot crypto en argent fictif. Point du 28 décembre 2026 à 3 h 03, heure de Paris.
+Bot crypto en argent fictif. Point du 29 décembre 2026 à 4 h 11, heure de Paris.
 
 **[Ouvrir le tableau de bord](https://jeyreem.github.io/bot-trading/)**, remis à jour toutes les heures.
 
@@ -18,6 +18,6 @@ Bot crypto en argent fictif. Point du 28 décembre 2026 à 3 h 03, heure de Pari
 |---|---:|---:|
 | Le bot | 1 000 € | 0 |
 | Bitcoin seul | 1 000 € | 0 |
-| Garder ses bitcoins | 980 € | 1 |
+| Garder ses bitcoins | 983 € | 1 |
 
 Aucun ordre réel ne part d'ici, et ce n'est pas un conseil en investissement. Le fonctionnement est expliqué dans [LISEZMOI.txt](LISEZMOI.txt).
