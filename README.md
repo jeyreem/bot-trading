@@ -1,6 +1,6 @@
 # Le bot reste en euros.
 
-Bot crypto en argent fictif. Point du 1er janvier 2027 à 4 h 44, heure de Paris.
+Bot crypto en argent fictif. Point du 2 janvier 2027 à 2 h 34, heure de Paris.
 
 **[Ouvrir le tableau de bord](https://jeyreem.github.io/bot-trading/)**, remis à jour toutes les heures.
 
@@ -18,6 +18,6 @@ Bot crypto en argent fictif. Point du 1er janvier 2027 à 4 h 44, heure de Pari
 |---|---:|---:|
 | Le bot | 1 000 € | 0 |
 | Bitcoin seul | 1 000 € | 0 |
-| Garder ses bitcoins | 1 005 € | 1 |
+| Garder ses bitcoins | 961 € | 1 |
 
 Aucun ordre réel ne part d'ici, et ce n'est pas un conseil en investissement. Le fonctionnement est expliqué dans [LISEZMOI.txt](LISEZMOI.txt).
